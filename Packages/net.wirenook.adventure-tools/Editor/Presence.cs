@@ -47,7 +47,8 @@ namespace Wirenook.AdventureTools.Editor
     ///
     ///   Backstage  a circle (net.wirenook.selective-animation): everyone
     ///              who carries it always sees and hears everyone else who
-    ///              does. Game masters and spectators carry it.
+    ///              does, whatever any setting or switch says. Directors
+    ///              and tragedians carry it.
     ///   Chosen     the people the wearer has pointed at and marked, with
     ///              the same package's selector.
     ///
@@ -58,13 +59,19 @@ namespace Wirenook.AdventureTools.Editor
     ///   not drawn  the client writes <see cref="WirenookSignals.Hidden"/>,
     ///              and the avatar's invisible switch
     ///              (<see cref="PresenceBuild.UnseenPrefab"/>, which every
-    ///              avatar carries) stops every renderer there.
-    ///   spectral   where the wearer is hidden from most people, those
-    ///              backstage and the wearer see a spectre, made of light
-    ///              in the wearer's signature colour: on PC the avatar's
-    ///              own shader draws it (_WirenookSpectral, in
-    ///              net.wirenook.assets), and on Android and iOS every
-    ///              material is exchanged for an additive one.
+    ///              avatar carries) draws nothing there.
+    ///   spectral   where the wearer is hidden from the room, by a setting
+    ///              or by the invisible switch, those backstage and the
+    ///              wearer see a spectre, made of light in the wearer's
+    ///              signature colour. The client writes
+    ///              <see cref="WirenookSignals.Spectral"/> and the same
+    ///              switch draws it.
+    ///   apparent   someone chosen, while the wearer is shown to the chosen
+    ///              or heard by the chosen, sees the wearer with the
+    ///              spectre's light climbing over them: what they see or
+    ///              hear just now, the rest of the room does not. Written
+    ///              as half a spectre. Not on Android or iOS, which have
+    ///              no shader to draw it.
     ///   not heard  the client moves the wearer's humanoid head bone two
     ///              thousand kilometres up. VRChat puts a player's voice,
     ///              and their nameplate, at that bone. Only a rig whose
@@ -73,8 +80,18 @@ namespace Wirenook.AdventureTools.Editor
     ///              build leaves the mover out, and "heard by" does
     ///              nothing.
     ///
-    /// None of it has run in VRChat. That a voice follows the head bone is
-    /// unintended behaviour that VRChat may change.
+    /// And one more thing travels, as two synced bits: a cue for the people
+    /// backstage (<see cref="PresenceModel.Cues"/>), a shape over the
+    /// sender's head and a sound, which nobody else's client shows or plays.
+    ///
+    /// VRChat runs the animator of somebody else's avatar only while one of
+    /// its renderers is in view. So a change of who is shown or heard
+    /// reaches a viewer when they next have the wearer's place in view, and
+    /// not before: someone looking away goes on hearing a wearer who has
+    /// just stopped being heard by them, until they look.
+    ///
+    /// That a voice follows the head bone is unintended behaviour that
+    /// VRChat may change.
     /// </summary>
     public sealed class Presence
     {
@@ -91,16 +108,34 @@ namespace Wirenook.AdventureTools.Editor
         public const string ShownLayer = "Presence Shown";
         public const string SpectralLayer = "Presence Spectral";
         public const string HeardLayer = "Presence Heard";
+        public const string CueLayer = "Presence Cue";
 
-        /// <summary>The one on any avatar: it is not drawn on this client. The invisible switch and presence both count.</summary>
+        /// <summary>
+        /// The one on any avatar: it is not drawn on this client. The
+        /// invisible switch and presence both count. The switch hides the
+        /// wearer from everyone but themself and the people backstage with
+        /// them, who are never hidden from; on an avatar that is not
+        /// backstage nobody is.
+        /// </summary>
         public static Audience NotDrawnHere =>
-            Audience.WhenTrue(WirenookSignals.Unseen).And(Audience.Others).Or(Audience.WhenAbove(WirenookSignals.Hidden));
+            Audience.WhenTrue(WirenookSignals.Unseen).And(Audience.Others)
+                .And(Audience.WhenFalse(CircleNames.Seen(PresenceModel.BackstageCircle)))
+                .Or(Audience.WhenAbove(WirenookSignals.Hidden));
 
-        /// <summary>The wearer is drawn on this client, in one way or the other.</summary>
+        /// <summary>The wearer is drawn on this client, in one way or another.</summary>
         public static Audience DrawnHere => NotDrawnHere.Not();
 
-        /// <summary>The wearer is drawn as a spectre on this client.</summary>
-        public static Audience SpectralHere => Audience.WhenAbove(WirenookSignals.Spectral);
+        /// <summary>
+        /// The wearer is drawn as a spectre on this client: a feature says
+        /// so, or it is the wearer's own and they have switched themself
+        /// invisible, which is how they can tell that they have.
+        /// </summary>
+        public static Audience SpectralHere =>
+            Audience.WhenAbove(WirenookSignals.Spectral, 0.75f).Or(Audience.WhenTrue(WirenookSignals.Unseen).And(Audience.Wearer));
+
+        /// <summary>The wearer is drawn as an apparition on this client.</summary>
+        public static Audience ApparentHere =>
+            Audience.WhenAbove(WirenookSignals.Spectral, 0.25f).And(Audience.WhenBelow(WirenookSignals.Spectral, 0.75f));
 
         /// <summary>The wearer is heard on this client. True on an avatar without presence.</summary>
         public static Audience HeardHere => Audience.WhenBelow(WirenookSignals.Muted);
@@ -115,20 +150,22 @@ namespace Wirenook.AdventureTools.Editor
         /// <summary>Whoever sees the spectre in place of the avatar.</summary>
         public Audience Spectral { get; }
 
+        /// <summary>Whoever sees the wearer as an apparition.</summary>
+        public Audience Apparent { get; }
+
         /// <summary>Whoever the "heard by" setting reaches.</summary>
         public Audience Heard { get; }
 
         private readonly GameObject _root;
         private readonly string _renderers;
-        private readonly string _materials;
         private readonly string _voice;
-        private readonly Material _spectre;
+        private readonly string _sound;
+        private readonly List<Transform> _cues = new List<Transform>();
 
-        private Presence(GameObject root, PresenceOptions options, string reticleMeshPath, Material spectreOnMobile)
+        private Presence(GameObject root, PresenceOptions options, string reticleMeshPath, string cueMeshPath)
         {
             _root = root;
             Options = options;
-            _spectre = spectreOnMobile;
 
             Selector = Selector.Configure(root, options.Selector, reticleMeshPath);
             Backstage = Circle.Configure(root, options.Circle);
@@ -138,13 +175,20 @@ namespace Wirenook.AdventureTools.Editor
                 Audience.WhenFalse(few).Or(Backstage.Members).Or(Audience.WhenTrue(withChosen).And(Selector.Selected));
             Drawn = Reached(PresenceModel.ShownFew, PresenceModel.ShownChosen);
             Heard = Reached(PresenceModel.HeardFew, PresenceModel.HeardChosen);
-            Spectral = Audience.WhenTrue(PresenceModel.ShownFew).And(Backstage.Members);
+            // Hidden from the room by the setting, or by the avatar's invisible switch.
+            Spectral = Audience.WhenTrue(PresenceModel.ShownFew).Or(Audience.WhenTrue(WirenookSignals.Unseen)).And(Backstage.Members);
+            var forTheChosen = Audience.WhenTrue(PresenceModel.ShownFew).And(Audience.WhenTrue(PresenceModel.ShownChosen))
+                .Or(Audience.WhenTrue(PresenceModel.HeardFew).And(Audience.WhenTrue(PresenceModel.HeardChosen)));
+            Apparent = forTheChosen.And(Selector.Selected).And(Backstage.Outsiders)
+                .And(Audience.WhenFalse(WirenookSignals.Unseen)).And(Drawn);
 
             var standIn = FeaturePrefab.AvatarRenderers(root);
             standIn.swapsAreForMobile = true;
             standIn.restHidden = options.RestHidden;
             _renderers = FeaturePrefab.PathTo(root, standIn.transform);
-            _materials = FeaturePrefab.AvatarMaterials(root);
+            // The spectre is the invisible switch's to draw now; this prefab once animated the property itself.
+            var old = root.transform.Find("Avatar Materials");
+            if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
 
             // The mover of the head: a constraint here whose target the build
             // points at the humanoid head bone, towards a place far overhead.
@@ -165,19 +209,56 @@ namespace Wirenook.AdventureTools.Editor
             // At rest the head is where it is: a client that plays no animations hears the wearer.
             mover.IsActive = false;
             _voice = FeaturePrefab.PathTo(root, voice.transform);
+
+            // The cues: a shape each over the head, upright whichever way the
+            // head bone's axes point, and seen from every side: two of each,
+            // crossed. Drawn like the selector's reticle, with what it is
+            // drawn with, and so left out wherever that is.
+            var mount = FeaturePrefab.Child(root, "Cues");
+            FeaturePrefab.AttachToBone(mount, HumanBodyBones.Head);
+            mount.GetComponent<ModularAvatarBoneProxy>().attachmentMode = BoneProxyAttachmentMode.AsChildKeepRotation;
+            var shapes = new SkinnedShapes(options.Selector.Paint);
+            for (var index = 0; index < PresenceModel.Cues.Count; index++)
+            {
+                var cue = FeaturePrefab.Child(mount, "Cue " + PresenceModel.Cues[index].Label);
+                cue.transform.localPosition = new Vector3(0f, CueHeight, 0f);
+                cue.transform.localScale = Vector3.zero;
+                var across = FeaturePrefab.Child(cue, "Across");
+                across.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                foreach (var bone in new[] { cue.transform, across.transform })
+                {
+                    switch (index)
+                    {
+                        // Look here: a ring. Hold: a square. Go: a triangle, point up.
+                        case 0: shapes.Arc(bone, "glow-cyan", CueSize * 0.62f, CueSize, segments: 16); break;
+                        case 1: shapes.Arc(bone, "glow-orange", 0f, CueSize, 45f, 360f, 4); break;
+                        default: shapes.Arc(bone, "glow-green", 0f, CueSize, 90f, 360f, 3); break;
+                    }
+                }
+
+                _cues.Add(cue.transform);
+            }
+
+            shapes.Build(root, "Cue Shapes", cueMeshPath);
+            _sound = FeaturePrefab.PathTo(root, WirenookSounds.Source(root).transform);
         }
+
+        /// <summary>Metres above the head bone a cue stands.</summary>
+        public const float CueHeight = 0.46f;
+
+        /// <summary>Metres from a cue's middle to its corners.</summary>
+        public const float CueSize = 0.1f;
 
         /// <summary>
         /// Puts presence on <paramref name="root"/>: the selector, the
-        /// backstage circle, the stand-in the spectre is drawn through and
-        /// the mover of the head. Call <see cref="Circle.Prepare"/> first.
+        /// backstage circle, the mover of the head and the cues. Call
+        /// <see cref="Circle.Prepare"/> first.
         /// </summary>
         /// <param name="reticleMeshPath">Where the selector's reticle mesh is saved.</param>
-        /// <param name="spectreOnMobile">The material a spectre is drawn with on Android and iOS: one with a VRChat mobile shader.</param>
-        public static Presence Configure(GameObject root, PresenceOptions options, string reticleMeshPath, Material spectreOnMobile)
+        /// <param name="cueMeshPath">Where the mesh of the cues' shapes is saved.</param>
+        public static Presence Configure(GameObject root, PresenceOptions options, string reticleMeshPath, string cueMeshPath)
         {
-            if (spectreOnMobile == null) throw new ArgumentNullException(nameof(spectreOnMobile), "Presence needs the mobile material of the spectre.");
-            return new Presence(root, options, reticleMeshPath, spectreOnMobile);
+            return new Presence(root, options, reticleMeshPath, cueMeshPath);
         }
 
         /// <summary>
@@ -191,12 +272,15 @@ namespace Wirenook.AdventureTools.Editor
                 .Bool(PresenceModel.ShownChosen, PresenceModel.WithChosen(Options.Shown))
                 .Bool(PresenceModel.HeardFew, PresenceModel.Few(Options.Heard))
                 .Bool(PresenceModel.HeardChosen, PresenceModel.WithChosen(Options.Heard))
+                .Bool(PresenceModel.CueLow).Bool(PresenceModel.CueHigh)
+                .Bool(WirenookSignals.Unseen)
                 .Int(PresenceModel.Shown, (int)Options.Shown)
                 .Int(PresenceModel.Heard, (int)Options.Heard)
-                .Int(PresenceModel.Preset)
+                .Int(PresenceModel.Preset, PresenceModel.PresetFor(Options.Shown, Options.Heard))
+                .Int(PresenceModel.Signal)
                 .Float(WirenookSignals.Hidden).Float(WirenookSignals.Spectral).Float(WirenookSignals.Muted)
                 .Float(WirenookSignature.Parameter);
-            fx.Declare(Drawn).Declare(Heard).Declare(Spectral);
+            fx.Declare(Drawn).Declare(Heard).Declare(Spectral).Declare(Apparent);
 
             // Each layer starts in the state a stranger is in under the
             // settings the avatar loads with, so that a wearer who starts
@@ -206,35 +290,33 @@ namespace Wirenook.AdventureTools.Editor
                 "Drawn", fx.Clip("presence drawn", clip => clip.Parameter(WirenookSignals.Hidden, 0f)),
                 startInFirst: PresenceModel.Few(Options.Shown));
 
-            // The spectre. On PC the avatar's own shader draws it, at a
-            // property every material of that shader has. On Android and
-            // iOS every slot of every renderer takes the one additive
-            // material instead (a PC build drops that curve); it has no
+            // How much of a spectre: the invisible switch's layer draws what
+            // this says. On Android and iOS a spectre is one additive
+            // material in every slot, which the build puts there; it has no
             // colour of its own to set, so the clip is a second long, is
-            // read at the signature colour's amount, and moves the
-            // material along a strip of every hue.
-            var spectre = fx.Clip("presence spectre", clip =>
+            // read at the signature colour's amount, and moves the material
+            // along a strip of every hue. A PC build drops those curves.
+            var along = AnimationCurve.Linear(0f, PresenceBuild.HueStripStart, 1f, PresenceBuild.HueStripStart + 1f);
+            var layer = fx.Layer(SpectralLayer);
+            var plain = layer.State("Plain", fx.Clip("presence plain", clip => clip.Parameter(WirenookSignals.Spectral, 0f)));
+            var spectre = layer.State("Spectre", fx.Clip("presence spectre", clip => clip
+                .Material<SkinnedMeshRenderer>(_renderers, "_MainTex_ST.x", AnimationCurve.Constant(0f, 1f, 0f))
+                .Material<SkinnedMeshRenderer>(_renderers, "_MainTex_ST.y", AnimationCurve.Constant(0f, 1f, 0f))
+                .Material<SkinnedMeshRenderer>(_renderers, "_MainTex_ST.z", along)
+                .Material<SkinnedMeshRenderer>(_renderers, "_MainTex_ST.w", AnimationCurve.Constant(0f, 1f, 0.5f))
+                .Parameter(WirenookSignals.Spectral, AnimationCurve.Constant(0f, 1f, 1f))));
+            spectre.MotionTime(WirenookSignature.Parameter);
+            var apparition = layer.State("Apparition", fx.Clip("presence apparition", clip => clip.Parameter(WirenookSignals.Spectral, 0.5f)));
+            var looks = new[]
             {
-                AnimationUtility.SetObjectReferenceCurve(clip.Clip,
-                    EditorCurveBinding.PPtrCurve(_renderers, typeof(SkinnedMeshRenderer), "m_Materials.Array.data[0]"),
-                    new[]
-                    {
-                        new ObjectReferenceKeyframe { time = 0f, value = _spectre },
-                        new ObjectReferenceKeyframe { time = 1f, value = _spectre },
-                    });
-                var along = AnimationCurve.Linear(0f, PresenceBuild.HueStripStart, 1f, PresenceBuild.HueStripStart + 1f);
-                clip.Material<SkinnedMeshRenderer>(_renderers, "_MainTex_ST.x", AnimationCurve.Constant(0f, 1f, 0f))
-                    .Material<SkinnedMeshRenderer>(_renderers, "_MainTex_ST.y", AnimationCurve.Constant(0f, 1f, 0f))
-                    .Material<SkinnedMeshRenderer>(_renderers, "_MainTex_ST.z", along)
-                    .Material<SkinnedMeshRenderer>(_renderers, "_MainTex_ST.w", AnimationCurve.Constant(0f, 1f, 0.5f))
-                    .Material<SkinnedMeshRenderer>(_materials, SpectralProperty, AnimationCurve.Constant(0f, 1f, 1f))
-                    .Parameter(WirenookSignals.Spectral, AnimationCurve.Constant(0f, 1f, 1f));
-            });
-            var states = TwoStates(fx, SpectralLayer, Spectral,
-                "Spectre", spectre,
-                "Plain", fx.Clip("presence plain", clip => clip.Parameter(WirenookSignals.Spectral, 0f)),
-                startInFirst: false);
-            states.first.MotionTime(WirenookSignature.Parameter);
+                (state: plain, audience: Spectral.Not().And(Apparent.Not())),
+                (state: spectre, audience: Spectral),
+                (state: apparition, audience: Apparent.And(Spectral.Not())),
+            };
+            foreach (var from in looks)
+            foreach (var to in looks)
+                if (from.state != to.state)
+                    from.state.To(to.state).For(to.audience);
 
             TwoStates(fx, HeardLayer, Heard.Not(),
                 "Not heard", fx.Clip("presence not heard", clip => clip
@@ -243,6 +325,7 @@ namespace Wirenook.AdventureTools.Editor
                     .Constant(_voice, typeof(VRCPositionConstraint), "IsActive", 0f).Parameter(WirenookSignals.Muted, 0f)),
                 startInFirst: false);
 
+            Cues(fx);
             Controls(fx);
         }
 
@@ -267,10 +350,82 @@ namespace Wirenook.AdventureTools.Editor
             return (first, second);
         }
 
+        /// <summary>Whoever is backstage, on their own client, while the cue's two bits say this number.</summary>
+        public Audience CueFor(int cue)
+        {
+            Audience Bit(string name, bool set) => set ? Audience.WhenTrue(name) : Audience.WhenFalse(name);
+            return Backstage.Members
+                .And(Bit(PresenceModel.CueLow, PresenceModel.CueBitLow(cue)))
+                .And(Bit(PresenceModel.CueHigh, PresenceModel.CueBitHigh(cue)));
+        }
+
         /// <summary>
-        /// The wearer's own side: the menu sets two numbers that are never
-        /// synced, and their client turns each into the two synced bits.
-        /// A preset sets both numbers at one press.
+        /// The cues. On every client, one layer shows the shape of the cue
+        /// the two bits number and plays its sound, where that client's
+        /// owner is backstage; anywhere else it never leaves its rest. On
+        /// the wearer's, another turns a press in the menu into the two
+        /// bits, holds them long enough to be seen, and takes them away.
+        /// </summary>
+        private void Cues(ControllerBuilder fx)
+        {
+            var hidden = AnimationCurve.Constant(0f, 1f / 60f, 0f);
+            var shown = PopToggle.Overshoot(0f, 1f, PopToggle.AppearSeconds);
+            var layer = fx.Layer(CueLayer);
+            var rest = layer.State("Rest", fx.Clip("presence cue none", clip =>
+            {
+                foreach (var cue in _cues) PopToggle.Scale(clip, FeaturePrefab.PathTo(_root, cue), hidden);
+            }));
+            for (var index = 0; index < _cues.Count; index++)
+            {
+                var number = index + 1;
+                var own = index;
+                var up = layer.State(PresenceModel.Cues[index].Label, fx.Clip("presence cue " + PresenceModel.Cues[index].Label.ToLowerInvariant(), clip =>
+                {
+                    for (var other = 0; other < _cues.Count; other++)
+                        PopToggle.Scale(clip, FeaturePrefab.PathTo(_root, _cues[other]), other == own ? shown : hidden);
+                }));
+                WirenookSounds.PlayOnEnter(up, _sound, PresenceModel.Cues[index].Sound);
+                fx.Declare(CueFor(number));
+                rest.To(up).For(CueFor(number));
+                up.To(rest).For(CueFor(number).Not());
+            }
+
+            var send = fx.Layer("Presence Cue Send");
+            var idle = send.State("Idle");
+            var clear = send.State("Clear");
+            clear.Behaviour<VRCAvatarParameterDriver>(driver =>
+            {
+                driver.localOnly = true;
+                driver.parameters = new List<VRC_AvatarParameterDriver.Parameter> { Set(PresenceModel.CueLow, 0f), Set(PresenceModel.CueHigh, 0f) };
+            });
+            clear.To(idle).IfFalse(PresenceModel.CueLow).IfFalse(PresenceModel.CueHigh);
+            var held = fx.Clip("presence cue held", clip => clip.Hold(PresenceModel.CueSeconds));
+            fx.Bool("IsLocal");
+            for (var number = 1; number <= PresenceModel.Cues.Count; number++)
+            {
+                var cue = number;
+                var sending = send.State("Send " + PresenceModel.Cues[cue - 1].Label, held);
+                sending.Behaviour<VRCAvatarParameterDriver>(driver =>
+                {
+                    driver.localOnly = true;
+                    driver.parameters = new List<VRC_AvatarParameterDriver.Parameter>
+                    {
+                        Set(PresenceModel.CueLow, PresenceModel.CueBitLow(cue) ? 1f : 0f),
+                        Set(PresenceModel.CueHigh, PresenceModel.CueBitHigh(cue) ? 1f : 0f),
+                    };
+                });
+                idle.To(sending).Equal(PresenceModel.Signal, cue).IfTrue("IsLocal");
+                // Up for its time, and then for as long as the button is held.
+                sending.To(clear).AfterTime(1f).NotEqual(PresenceModel.Signal, cue);
+            }
+        }
+
+        /// <summary>
+        /// The wearer's own side: the menu sets numbers that are never
+        /// synced, and their client turns each of the two settings into its
+        /// two synced bits. A preset is a third number: switching one on
+        /// sets both settings, and it stays lit for as long as the settings
+        /// are the ones it stands for, however they came to be.
         /// </summary>
         private void Controls(ControllerBuilder fx)
         {
@@ -315,23 +470,73 @@ namespace Wirenook.AdventureTools.Editor
             Setting("Presence Shown Setting", PresenceModel.Shown, PresenceModel.ShownFew, PresenceModel.ShownChosen, Options.Shown);
             Setting("Presence Heard Setting", PresenceModel.Heard, PresenceModel.HeardFew, PresenceModel.HeardChosen, Options.Heard);
 
+            // The presets. "At" a preset the two settings are its own and
+            // its switch is lit; "Custom" is any other pair, with none lit.
             var presets = fx.Layer("Presence Presets");
-            var idle = presets.State("Idle");
-            for (var index = 0; index < PresenceModel.Presets.Count; index++)
+            var count = PresenceModel.Presets.Count;
+            var loaded = PresenceModel.PresetFor(Options.Shown, Options.Heard);
+            var at = new StateBuilder[count + 1];
+            foreach (var number in new[] { loaded }.Concat(Enumerable.Range(0, count + 1).Where(number => number != loaded)))
+                at[number] = presets.State(number == 0 ? "Custom" : "At " + PresenceModel.Presets[number - 1].Label);
+
+            StateBuilder Driving(string name, params VRC_AvatarParameterDriver.Parameter[] sets)
             {
-                var preset = PresenceModel.Presets[index];
-                var pressed = presets.State(preset.Label);
-                pressed.Behaviour<VRCAvatarParameterDriver>(driver =>
+                var state = presets.State(name);
+                state.Behaviour<VRCAvatarParameterDriver>(driver =>
                 {
                     driver.localOnly = true;
-                    driver.parameters = new List<VRC_AvatarParameterDriver.Parameter>
-                    {
-                        Set(PresenceModel.Shown, (int)preset.Shown),
-                        Set(PresenceModel.Heard, (int)preset.Heard),
-                    };
+                    driver.parameters = sets.ToList();
                 });
-                idle.To(pressed).Equal(PresenceModel.Preset, index + 1);
-                pressed.To(idle).NotEqual(PresenceModel.Preset, index + 1);
+                return state;
+            }
+
+            var apply = new StateBuilder[count + 1];
+            var light = new StateBuilder[count + 1];
+            light[0] = Driving("Light none", Set(PresenceModel.Preset, 0f));
+            light[0].To(at[0]).Equal(PresenceModel.Preset, 0);
+            for (var number = 1; number <= count; number++)
+            {
+                var preset = PresenceModel.Presets[number - 1];
+                // Its switch has been turned on: make the settings its own.
+                apply[number] = Driving("Apply " + preset.Label, Set(PresenceModel.Shown, (int)preset.Shown), Set(PresenceModel.Heard, (int)preset.Heard));
+                apply[number].To(at[number]).Equal(PresenceModel.Shown, (int)preset.Shown).Equal(PresenceModel.Heard, (int)preset.Heard);
+                // The settings have become its own some other way: light its switch.
+                light[number] = Driving("Light " + preset.Label, Set(PresenceModel.Preset, number));
+                light[number].To(at[number]).Equal(PresenceModel.Preset, number);
+            }
+
+            // The settings are no longer the lit preset's: find whose they are.
+            var resolve = presets.State("Resolve");
+            foreach (var shown in Reaches)
+            foreach (var heard in Reaches)
+                resolve.To(light[PresenceModel.PresetFor(shown, heard)]).Equal(PresenceModel.Shown, (int)shown).Equal(PresenceModel.Heard, (int)heard);
+
+            for (var number = 0; number <= count; number++)
+            {
+                for (var other = 1; other <= count; other++)
+                    if (other != number)
+                        at[number].To(apply[other]).Equal(PresenceModel.Preset, other);
+
+                if (number == 0)
+                {
+                    for (var other = 1; other <= count; other++)
+                    {
+                        var preset = PresenceModel.Presets[other - 1];
+                        at[0].To(light[other]).Equal(PresenceModel.Preset, 0)
+                            .Equal(PresenceModel.Shown, (int)preset.Shown).Equal(PresenceModel.Heard, (int)preset.Heard);
+                    }
+
+                    continue;
+                }
+
+                // Its own switch turned off is no choice: light it again.
+                var mine = PresenceModel.Presets[number - 1];
+                at[number].To(light[number]).Equal(PresenceModel.Preset, 0)
+                    .Equal(PresenceModel.Shown, (int)mine.Shown).Equal(PresenceModel.Heard, (int)mine.Heard);
+                at[number].To(resolve).Equal(PresenceModel.Preset, number).NotEqual(PresenceModel.Shown, (int)mine.Shown)
+                    .Or().Equal(PresenceModel.Preset, number).NotEqual(PresenceModel.Heard, (int)mine.Heard)
+                    .Or().Equal(PresenceModel.Preset, 0).NotEqual(PresenceModel.Shown, (int)mine.Shown)
+                    .Or().Equal(PresenceModel.Preset, 0).NotEqual(PresenceModel.Heard, (int)mine.Heard);
             }
         }
 
@@ -342,9 +547,10 @@ namespace Wirenook.AdventureTools.Editor
 
         /// <summary>
         /// The feature's expression parameters, the selector's and the
-        /// circle's included: four synced bits of presence's own, the menu's
-        /// three numbers, which only the wearer's client holds, and what
-        /// each client works out for itself.
+        /// circle's included: six synced bits of presence's own (two for
+        /// each setting and two for the cue), the menu's four numbers,
+        /// which only the wearer's client holds, and what each client works
+        /// out for itself.
         /// </summary>
         public IEnumerable<ParameterConfig> Parameters()
         {
@@ -352,9 +558,12 @@ namespace Wirenook.AdventureTools.Editor
             yield return FeaturePrefab.SyncedBool(PresenceModel.ShownChosen, PresenceModel.WithChosen(Options.Shown));
             yield return FeaturePrefab.SyncedBool(PresenceModel.HeardFew, PresenceModel.Few(Options.Heard));
             yield return FeaturePrefab.SyncedBool(PresenceModel.HeardChosen, PresenceModel.WithChosen(Options.Heard));
+            yield return FeaturePrefab.SyncedBool(PresenceModel.CueLow);
+            yield return FeaturePrefab.SyncedBool(PresenceModel.CueHigh);
             yield return Mine(PresenceModel.Shown, (int)Options.Shown);
             yield return Mine(PresenceModel.Heard, (int)Options.Heard);
-            yield return Mine(PresenceModel.Preset, 0);
+            yield return Mine(PresenceModel.Preset, PresenceModel.PresetFor(Options.Shown, Options.Heard));
+            yield return Mine(PresenceModel.Signal, 0);
             foreach (var name in new[] { WirenookSignals.Hidden, WirenookSignals.Spectral, WirenookSignals.Muted })
                 yield return PresenceBuild.Own(name);
             foreach (var parameter in Selector.Parameters()) yield return parameter;
@@ -373,9 +582,11 @@ namespace Wirenook.AdventureTools.Editor
 
         /// <summary>
         /// Puts presence on the menu as children of <paramref name="folder"/>,
-        /// which the caller makes a submenu of: the presets asked for, one
-        /// press each, then "Shown to", "Heard by" and "Choose". Eight
-        /// entries with all five presets, which is as many as a menu holds.
+        /// which the caller makes a submenu of: the presets asked for, each
+        /// a switch that is lit while it is the one in force; "Custom", the
+        /// two settings one by one, lit likewise; "Choose"; and "Signal",
+        /// the cues. Eight entries with all five presets, which is as many
+        /// as a menu holds.
         /// </summary>
         public void AddMenu(GameObject folder, IEnumerable<string> presets = null)
         {
@@ -391,28 +602,44 @@ namespace Wirenook.AdventureTools.Editor
                 }
 
                 var item = FeaturePrefab.Child(folder, "Menu " + preset.Label);
-                FeaturePrefab.MenuButton(item, preset.Label, PresetIcons[preset.Label], PresenceModel.Preset, index + 1);
+                FeaturePrefab.MenuToggle(item, preset.Label, PresetIcons[preset.Label], PresenceModel.Preset, index + 1);
                 Local(item);
             }
 
-            void Choice(string label, string icon, string parameter)
+            // Laid out differently once: the two settings each had a submenu here.
+            foreach (var gone in new[] { "Menu Shown to", "Menu Heard by" })
             {
-                var submenu = FeaturePrefab.Child(folder, "Menu " + label);
-                FeaturePrefab.MenuFolder(submenu, label, icon);
+                var holder = folder.transform.Find(gone);
+                if (holder != null) UnityEngine.Object.DestroyImmediate(holder.gameObject);
+            }
+
+            var custom = FeaturePrefab.Child(folder, "Menu Custom");
+            FeaturePrefab.MenuFolder(custom, "Custom", "settings");
+            void Choices(string says, string parameter, Dictionary<Reach, string> icons)
+            {
                 foreach (var reach in Reaches)
                 {
-                    var item = FeaturePrefab.Child(submenu, "Menu " + reach);
-                    FeaturePrefab.MenuToggle(item, ReachLabels[reach], ReachIcons[reach], parameter, (int)reach);
+                    var item = FeaturePrefab.Child(custom, "Menu " + says + " " + reach);
+                    FeaturePrefab.MenuToggle(item, says + " " + ReachLabels[reach], icons[reach], parameter, (int)reach);
                     Local(item);
                 }
             }
 
-            Choice("Shown to", "seen", PresenceModel.Shown);
-            Choice("Heard by", "sound", PresenceModel.Heard);
+            Choices("Shown to", PresenceModel.Shown, ShownIcons);
+            Choices("Heard by", PresenceModel.Heard, HeardIcons);
 
             var choose = FeaturePrefab.Child(folder, "Menu Choose");
             FeaturePrefab.MenuFolder(choose, "Choose", "target");
             Selector.AddMenu(choose);
+
+            var signal = FeaturePrefab.Child(folder, "Menu Signal");
+            FeaturePrefab.MenuFolder(signal, "Signal", "ping");
+            for (var index = 0; index < PresenceModel.Cues.Count; index++)
+            {
+                var item = FeaturePrefab.Child(signal, "Menu " + PresenceModel.Cues[index].Label);
+                FeaturePrefab.MenuButton(item, PresenceModel.Cues[index].Label, PresenceModel.Cues[index].Icon, PresenceModel.Signal, index + 1);
+                Local(item);
+            }
         }
 
         private static void Local(GameObject holder)
@@ -427,14 +654,20 @@ namespace Wirenook.AdventureTools.Editor
             { "Everyone", "seen" }, { "Ghost", "presence" }, { "Narrate", "megaphone" }, { "Whisper", "sound" }, { "Appear", "target" },
         };
 
+        /// <summary>What the menu calls each reach. The people backstage are reached whichever it is, so it does not name them.</summary>
         private static readonly Dictionary<Reach, string> ReachLabels = new Dictionary<Reach, string>
         {
-            { Reach.Everyone, "Everyone" }, { Reach.Backstage, "Backstage only" }, { Reach.Chosen, "Chosen people" },
+            { Reach.Everyone, "everyone" }, { Reach.Backstage, "no one" }, { Reach.Chosen, "the chosen" },
         };
 
-        private static readonly Dictionary<Reach, string> ReachIcons = new Dictionary<Reach, string>
+        private static readonly Dictionary<Reach, string> ShownIcons = new Dictionary<Reach, string>
         {
-            { Reach.Everyone, "seen" }, { Reach.Backstage, "presence" }, { Reach.Chosen, "target" },
+            { Reach.Everyone, "seen" }, { Reach.Backstage, "unseen" }, { Reach.Chosen, "target" },
+        };
+
+        private static readonly Dictionary<Reach, string> HeardIcons = new Dictionary<Reach, string>
+        {
+            { Reach.Everyone, "sound" }, { Reach.Backstage, "sound-off" }, { Reach.Chosen, "target" },
         };
     }
 }

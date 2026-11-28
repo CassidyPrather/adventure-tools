@@ -42,6 +42,10 @@ namespace Wirenook.AdventureTools.Editor
 
         public const string KitPrefab = Prefabs + "/Wirenook Game Master.prefab";
         public const string KitController = Generated + "/game-master-fx.controller";
+
+        /// <summary>The same kit for someone at a desk: see <see cref="GameMasterOptions.Desktop"/>.</summary>
+        public const string DeskPrefab = Prefabs + "/Wirenook Game Master (Desktop).prefab";
+        public const string DeskController = Generated + "/game-master-desktop-fx.controller";
         public const string RoleplayNoticePrefab = Prefabs + "/Wirenook Notice (Roleplay).prefab";
 
         /// <summary>
@@ -58,8 +62,11 @@ namespace Wirenook.AdventureTools.Editor
         /// <summary>The dashes of the line round a zone.</summary>
         public const string DashMaterial = Generated + "/stage-dash.mat";
 
-        /// <summary>The dimness laid over everything inside a pause.</summary>
-        public const string DimMaterial = Generated + "/stage-dim.mat";
+        /// <summary>The dark a pause puts everything outside it into, for the people inside.</summary>
+        public const string DarkMaterial = Generated + "/stage-dark.mat";
+
+        /// <summary>What dimmed the inside of a pause before the outside was put out instead. No longer made.</summary>
+        private const string DimMaterial = Generated + "/stage-dim.mat";
 
         /// <summary>The card shown on the screens of the people inside a pause.</summary>
         public const string CardMaterial = Generated + "/stage-card.mat";
@@ -81,7 +88,7 @@ namespace Wirenook.AdventureTools.Editor
         /// <summary>The whole kit, in menu order.</summary>
         public static List<IStageTool> Kit() => new List<IStageTool>
         {
-            new DiceTool(), new PauseTool(), new ZoneTool(), new PointerTool(), new PortalTool(), new KeyTool(),
+            new DiceTool(), new PauseTool(), new ZoneTool(), new PointerTool(), new PortalTool(), new KeyTool(), new AfflictTool(),
         };
 
         /// <summary>A material this file generates, by its path.</summary>
@@ -165,11 +172,20 @@ namespace Wirenook.AdventureTools.Editor
         /// <param name="also">Further curves that follow the radius: called with the clip and the radius over the dial's travel.</param>
         public static void Sized(ControllerBuilder fx, string layerName, string path, string dial, Action<ClipBuilder, AnimationCurve> also = null)
         {
+            Sized(fx, layerName, path, dial, ZoneModel.Radius, ZoneModel.RestingAmount, also);
+        }
+
+        /// <summary>The same for a dial with a scale of its own (<see cref="PauseModel"/>).</summary>
+        /// <param name="radiusOf">The radius in metres for the dial's amount, 0 to 1.</param>
+        /// <param name="resting">Where the dial rests.</param>
+        public static void Sized(ControllerBuilder fx, string layerName, string path, string dial, Func<float, float> radiusOf, float resting,
+            Action<ClipBuilder, AnimationCurve> also = null)
+        {
             // A thing's value on the stage is already declared by its bus, with what it rests at.
-            fx.Float(dial, ZoneModel.RestingAmount);
+            fx.Float(dial, resting);
             const int keys = 17;
             var radius = new AnimationCurve(Enumerable.Range(0, keys)
-                .Select(key => new Keyframe(key / (keys - 1f), ZoneModel.Radius(key / (keys - 1f)))).ToArray());
+                .Select(key => new Keyframe(key / (keys - 1f), radiusOf(key / (keys - 1f)))).ToArray());
             for (var key = 0; key < radius.length; key++) radius.SmoothTangents(key, 0f);
             var clip = fx.Clip(layerName.ToLowerInvariant(), built =>
             {
@@ -189,6 +205,12 @@ namespace Wirenook.AdventureTools.Editor
             {
                 Carried = { (RoleplayNoticePrefab, true) },
             });
+            Build(DeskPrefab, DeskController, Generated + "/game-master-desktop", new GameMasterOptions
+            {
+                Desktop = true,
+                Carried = { (RoleplayNoticePrefab, true) },
+            });
+            Afflictions.Build();
             AssetDatabase.SaveAssets();
             Debug.Log("[adventure-tools] Rebuilt the game master's kit.");
         }
@@ -234,12 +256,22 @@ namespace Wirenook.AdventureTools.Editor
                 return material;
             }
 
-            // A bit each, so that a zone's tint, its dashes and a pause's
-            // dimness do not cancel where they overlap. They are the three
-            // below the one wirenook avatars mark themselves with.
+            // A bit each, so that a zone's tint and its dashes do not
+            // cancel where they overlap. They are below the one wirenook
+            // avatars mark themselves with.
             Volume(TintMaterial, 0.07f, 0f, 0.1f, 0x10, false);
             Volume(DashMaterial, 0.8f, 0f, 0f, 0x20, false);
-            Volume(DimMaterial, 0.55f, 1f, 0f, 0x40, true);
+            if (AssetDatabase.LoadAssetAtPath<Material>(DimMaterial) != null) AssetDatabase.DeleteAsset(DimMaterial);
+
+            var darkShader = Shader.Find("Wirenook/Stage Dark");
+            if (darkShader == null) throw new InvalidOperationException("The shader Wirenook/Stage Dark is missing from the package.");
+            var dark = AssetFolders.LoadOrCreate(DarkMaterial, () => new Material(darkShader));
+            dark.shader = darkShader;
+            dark.SetFloat("_Dark", 0f);
+            dark.SetFloat("_Depth", PauseModel.Darkness);
+            dark.SetFloat("_Radius", PauseModel.Radius(PauseModel.RestingAmount));
+            dark.SetFloat("_Spare", ToonMaterial.AvatarStencil);
+            EditorUtility.SetDirty(dark);
 
             var spec = JObject.Parse(System.IO.File.ReadAllText(CardSpec));
             var cardShader = Shader.Find("Wirenook/Stage Notice");
@@ -276,9 +308,14 @@ namespace Wirenook.AdventureTools.Editor
                 foreach (var tool in tools) tool.Things(plan);
 
                 WirenookSounds.Source(root);
-                kit.Pointer = Pointer.Configure(root, options.Pointer ?? new PointerOptions { Prefix = options.Prefix + "/Finger" });
-                kit.Stage = Stage.Configure(root, kit.Pointer, options.Stage ?? new StageOptions { Prefix = options.Prefix + "/Stage" },
-                    plan.Things.ToArray());
+                kit.Pointer = Pointer.Configure(root, options.Pointer ?? new PointerOptions
+                {
+                    Prefix = options.Prefix + "/Finger", FromHead = options.Desktop, EyeHeight = options.EyeHeight,
+                });
+                kit.Stage = Stage.Configure(root, kit.Pointer, options.Stage ?? new StageOptions
+                {
+                    Prefix = options.Prefix + "/Stage", Desktop = options.Desktop,
+                }, plan.Things.ToArray());
                 kit.Solid = new ShapeMesh(WirenookPalette.Uv);
                 // The PC-only shapes are coloured by their shaders.
                 kit.Effects = new ShapeMesh(_ => Vector2.zero).Colour("");
@@ -312,7 +349,8 @@ namespace Wirenook.AdventureTools.Editor
                 var fx = ControllerBuilder.Rebuild(controllerPath);
                 kit.Fx = fx;
                 kit.Stage.AddLayers(fx);
-                kit.Pointer.AddLayers(fx, Audience.WhenTrue(kit.Stage.Aiming), kit.KeepDrawn);
+                // The wearer's own business: nobody else casts the ray or is shown the beam while they aim.
+                kit.Pointer.AddLayers(fx, kit.Stage.AimingHere, kit.KeepDrawn);
                 foreach (var tool in tools) tool.Layers(kit);
                 fx.Save();
 

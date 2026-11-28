@@ -176,23 +176,41 @@ and what it has set down in the world. It is one synced bit and one
 animator layer, with no component of any kind, so it costs an avatar
 nothing in rank, and it works the same on PC, Android and iOS.
 
-- **You still see yourself.** Your own client goes on drawing you, hands
-  and all; the menu entry is how you know the switch is on. A mirror shows
-  you too, since it is your client that draws it.
+- **You see yourself as a spectre while it is on**, made of light in your
+  signature colour, hands and all, and so does a mirror: that is how you
+  know it is on. Before, your own client drew you as ever and the menu
+  entry was the only sign.
+- **On an avatar that is backstage itself** (one with
+  [presence](#presence): a director's or a tragedian's), the people
+  backstage still see you, as a spectre. They are never hidden from.
 - **It does not touch your voice or your nameplate.** People hear you and
   see your name over nothing. [Presence](#presence) is the one that
   decides who hears.
-- **It works by switching every renderer off**, through a stand-in that
-  the build spreads to each renderer on the avatar
-  (`WirenookAvatarRenderers` in `net.wirenook.assets`). Nothing else on an
-  avatar may animate whether a renderer is enabled; tools are shown and
-  hidden by scale.
+- **It never switches a renderer off.** VRChat runs the animator of
+  somebody else's avatar only while one of its renderers is in view, and
+  a renderer that is switched off never is: an avatar that switched all of
+  them off could not switch them on again, and stayed gone on that
+  client. That is what the first version did, on 2026-11-27. Now every
+  renderer stays on, in its place and with its bounds, and is given a
+  material that draws nothing (`nothing`, in `net.wirenook.assets`: VRChat's
+  additive particle shader with a black texture, which Android and iOS
+  allow). The build does that once Avatar Optimizer has merged what it
+  will (`WirenookRenderers.StayOn`); until then the layer switches a
+  stand-in for every renderer on and off, so the optimiser treats them
+  alike. Nothing else on an avatar may animate whether a renderer is
+  enabled, or its materials; tools are shown and hidden by scale.
+- **So a change reaches a viewer when the avatar's place is in view.**
+  Someone looking the other way as you switch is told when they turn.
 - **A real light is put out too**, for everyone but you: the flashlight
   and lantern of the Real Light builds read the same switch.
 - **Every avatar starts undrawn for a tenth of a second** after it loads,
   on every client. That is for avatars that load hidden from most people
   (below): what says so is itself worked out a frame or two after
   loading, and nobody is to see the avatar on the way.
+
+The same layer is where the avatar is drawn as a spectre or an
+apparition (below) for anything that asks: it is the one place that says
+what each renderer's slots hold.
 
 In [cass-avatar](https://github.com/CassidyPrather/cass-avatar) every
 variant of every avatar carries it, by rule, like the "AFK" switch.
@@ -215,37 +233,47 @@ switch on the same avatar.
 
 | Prefab | Loads as | Synced bits | What counts for rank |
 | --- | --- | --- | --- |
-| `Wirenook Presence` | seen and heard by everyone | 8 | 2 raycasts, 4 constraints, 1 contact; on PC 160 triangles and 4 bones for the reticle, joined to the avatar's mesh |
-| `Wirenook Presence (Ghost)` | seen and heard backstage only, and undrawn as it rests | 8 | the same |
+| `Wirenook Presence` | seen and heard by everyone | 10 | 2 raycasts, 4 constraints, 1 contact, 1 audio source; on PC the reticle's and the cues' shapes, joined to the avatar's mesh |
+| `Wirenook Presence (Ghost)` | seen and heard backstage only, and undrawn as it rests | 10 | the same |
 
-Four of the eight bits are presence's own, two for each choice; the other
-four are the selector's (aim, mark, unmark, clear).
+Six of the ten bits are presence's own, two for each choice and two for
+a [signal](#signals); the other four are the selector's (aim, mark,
+unmark, clear).
 
 ### The two choices
+
+**Backstage always sees and hears.** Backstage is a circle: everyone whose
+avatar carries presence is in it (directors and tragedians), and its
+members always see and hear each other, whatever anyone has chosen and
+whether or not anyone has switched invisible. The choices are about
+everyone else.
 
 Each of "Shown to" and "Heard by" is one of:
 
 - **Everyone.**
-- **Backstage only.** Backstage is a circle: everyone whose avatar
-  carries presence is in it, and its members always see and hear each
-  other whatever anyone has chosen. Game masters and spectators are
-  backstage together.
-- **Chosen people.** Backstage, and whoever the wearer has pointed at and
-  marked (Menu > Presence > Choose: aim with your head, hold Mark on
-  someone until the reticle shows a green disc; Unmark and Clear all undo
-  it. The selective-animation README has the details and the limits: who
-  is chosen is held on each viewer's own client, and is lost when their
+- **No one.** Nobody else in the room; backstage, as always.
+- **The chosen.** Whoever the wearer has pointed at and marked
+  (Menu > Presence > Choose: aim with your head, hold Mark on someone
+  until the reticle shows a green disc; Unmark and Clear all undo it. The
+  selective-animation README has the details and the limits: who is
+  chosen is held on each viewer's own client, and is lost when their
   copy of your avatar reloads).
 
-Five pairs have a menu entry of their own:
+Five pairs are presets:
 
 | Preset | Shown to | Heard by | For |
 | --- | --- | --- | --- |
 | Everyone | everyone | everyone | being there |
-| Ghost | backstage | backstage | watching, or setting a scene up, unnoticed |
-| Narrate | backstage | everyone | a voice from nowhere |
-| Whisper | backstage | chosen | a word in one player's ear |
-| Appear | chosen | chosen | being there for one player and not the rest |
+| Ghost | no one | no one | watching, or setting a scene up, unnoticed |
+| Narrate | no one | everyone | a voice from nowhere |
+| Whisper | no one | the chosen | a word in one player's ear |
+| Appear | the chosen | the chosen | being there for one player and not the rest |
+
+**The menu shows what is on.** Menu > Presence has the five presets, each
+a switch that stays lit while its pair is the one in force, however it
+came to be; "Custom", with "Shown to" and "Heard by" as six switches of
+which one of each is lit; "Choose"; and "Signal". A pair that is no
+preset leaves every preset dark.
 
 ### What a viewer gets
 
@@ -254,14 +282,30 @@ Five pairs have a menu entry of their own:
 - **Backstage, or the wearer, while the wearer is not shown to
   everyone:** a spectre in place of the avatar, made of light in the
   wearer's signature colour (`net.wirenook.assets`), so that in a room
-  full of game masters and spectators it is plain at a glance who the
+  full of directors and tragedians it is plain at a glance who the
   players cannot see. The wearer sees their own hands that way, which is
   how they know. On PC the avatar's own shader draws it, with bands of
   light climbing through it and every other pixel left out so the room
   shows through. On Android and iOS it is a flat shape of the same
   coloured light.
-- **Chosen, and not backstage:** the avatar as it is.
+- **Chosen, and not backstage:** an **apparition**: the avatar as it is,
+  with the spectre's bands of light climbing over it, whenever the wearer
+  is shown to the chosen or heard by the chosen. It says: what you see or
+  hear of this person now, the rest of the room does not. On Android and
+  iOS, which have no shader to draw it, the avatar as it is.
 - **Not to hear the wearer:** silence, and no nameplate. See below.
+
+### Signals
+
+Menu > Presence > Signal has three cues for the people backstage: **Look
+here** (a cyan ring), **Hold** (an orange square) and **Go** (a green
+triangle). A press stands the shape over the sender's head for two and a
+half seconds, or for as long as it is held, and plays a short sound, on
+the client of everyone backstage, the sender's included. On anyone
+else's client nothing at all happens: no shape, no sound. Two synced
+bits carry the cue's number. The shapes are drawn like the selector's
+reticle, so they are left out of Android and iOS builds there; the sound
+plays everywhere.
 
 ### How "heard by" works, and what it costs you
 
@@ -297,23 +341,24 @@ own animators. These are animator parameters, written by animation on
 every client for itself; none is synced, and on an avatar without
 presence they rest at nought.
 
-| Parameter | Kind | Above a half on a client where |
+| Parameter | Kind | On a client where |
 | --- | --- | --- |
-| `WN/Hidden` | float | the avatar is not drawn at all |
-| `WN/Spectral` | float | it is drawn as a spectre |
-| `WN/Muted` | float | the wearer is not heard |
+| `WN/Hidden` | float | above a half: presence says the avatar is not drawn |
+| `WN/Spectral` | float | 1: presence says it is drawn as a spectre; a half: as an apparition |
+| `WN/Muted` | float | above a half: the wearer is not heard |
+| `WN/Drawn` | float | how the invisible switch's layer is drawing it, all told: 0 not at all, 1 as it is, 2 a spectre, 3 an apparition |
 
 `WN/Unseen` is the invisible switch's own synced bool. In code
 (`Wirenook.AdventureTools.Editor`), `Presence.DrawnHere`,
-`Presence.NotDrawnHere`, `Presence.SpectralHere` and `Presence.HeardHere`
-are those as audiences (see selective-animation), the first two with the
+`Presence.NotDrawnHere`, `Presence.SpectralHere`, `Presence.ApparentHere`
+and `Presence.HeardHere` are those as audiences (see selective-animation), the first two with the
 switch counted in; `presence.Backstage.Members` is the circle, for
 something only the people backstage should see. A renderer needs none of
 them: whatever the avatar draws is hidden with it. They are for what is
 not a renderer, as the real lights do it.
 
-`Presence.Configure(root, options, ...)` puts presence on a prefab of
-your own: `PresenceOptions` has what it loads as, whether it rests
+`Presence.Configure(root, options, reticleMeshPath, cueMeshPath)` puts
+presence on a prefab of your own: `PresenceOptions` has what it loads as, whether it rests
 undrawn, the circle's name and the selector's options.
 
 ### What has and has not been checked of presence
@@ -324,26 +369,34 @@ Checked in the editor (`Tools > Wirenook > Adventure Tools > Verify Presence`):
   who hears in plain code, with tests of its own. The generated animators
   are then played for each kind of viewer (the wearer, someone backstage,
   someone chosen, a stranger, someone both) under each of the nine pairs
-  of choices, and what they do is held against it: what they tell the
-  invisible switch, whether the spectre is drawn and with what, whether
-  the head is moved, and never the wearer's own.
+  of choices, with the invisible switch off and on, and what they do is
+  held against it: what they tell the invisible switch, how much of a
+  spectre, whether the head is moved and never the wearer's own, and
+  which cue's shape stands for whom.
+- **The invisible switch** played for the wearer, a stranger and someone
+  backstage, alone and told things by presence: what it draws in each
+  case, and what it gives the avatar's shader.
 - **Loading.** A stranger's client is told a ghost is hidden from the
   first frame on, and the invisible switch draws nothing before it has
   been told.
-- **The wiring**: eight synced bits, the defaults each prefab loads with,
+- **The wiring**: ten synced bits, the defaults each prefab loads with,
   the head's mover (inactive at rest, far enough), the mobile spectre's
-  shader.
+  shader, the cues' shapes and sounds.
 - **In a build** (cass-avatar's `verify`): the switch's layer reaches
-  every renderer the optimiser left, the mover's target is the humanoid
-  head bone, nothing hangs under that bone, and on mobile no animation
-  swaps in a shader VRChat refuses.
+  every slot of every renderer the optimiser left, by its material and
+  never by switching it off; some renderer of the figure's size stays on
+  whatever the animator does; the mover's target is the humanoid head
+  bone, nothing hangs under that bone, and on mobile no animation swaps
+  in a shader VRChat refuses.
 
 Not checked, because only a client can: that a voice and a nameplate
-follow the head bone and are gone at that distance; that a client stops
-drawing renderers switched off this way on other people's avatars; what
-the spectre looks like in a headset (every other pixel left out may
-shimmer); and everything the circle and the pointer rest on, for which
-selective-animation has a probe to wear.
+follow the head bone and are gone at that distance; that VRChat stops a
+remote avatar's animator when nothing of it is in view (selective-
+animation's probe has an experiment that settles it); what the spectre
+and the apparition look like in a headset (every other pixel left out
+may shimmer); the menu's switches staying lit, which is drivers the
+editor does not run; and everything the circle and the pointer rest on,
+for which selective-animation has a probe to wear.
 
 ## The game master's kit
 
@@ -361,23 +414,25 @@ every platform, where the avatar has the dial for one.
 | Tool | Menu | What it does | Synced bits |
 | --- | --- | --- | --- |
 | Dice | Dice ▸ | A coin, 1d6, 2d6, 1d20, 2d20, for everyone or in secret. | 21 |
-| Pause | Pause ▸ | A ring dropped where you stand; inside it the room is dimmed and people are told. | 1 of the stage's |
+| Pause | Pause ▸ | A ring dropped where you stand; for the people inside, the rest of the world goes dark and a notice says so for a few seconds. | 1 of the stage's |
 | Zones | Zones ▸ | Three spheres to set down, sized by a dial, for everyone or for backstage only. | 3, and 3 of the stage's |
 | Pointer | Pointer ▸ | A light on the index fingertip, and a laser from it. | 3 |
 | Portal | Portal ▸ | A door, and where it leads: a second spot, or you. | 2 of the stage's |
 | Skeleton key | Key ▸ | Sends any one of VRChat's nineteen trait tags, and shows which it feels. PC only. | 9 |
 | Roleplay notices | Say ▸ | Eight cards for a table ("Scene starts", "Roll for initiative", ...). PC only. | 8 |
-| The stage | Clear all | Sets all of the above down in the world, in the same place for everyone, and carries a value for each thing (the sizes). | 66 |
+| Afflicting hand | Afflicting hand | Arms the pointing hand to work a character's [affliction tracker](#the-affliction-tracker) by touch. | 1 |
+| The stage | Clear all | Sets all of the above down in the world, in the same place and facing the same way for everyone, and carries a value for each thing (the sizes). | 73 |
 
-116 synced bits in all, of the 256 an avatar may have. It was 140: the
-four sizes were a synced float each, and now ride the bus for eight bits
-between them (below). What it costs in
-rank, on PC: one raycast, 20 contacts (all the key's), 15 constraints
-(none deeper than three), one station, three audio sources, two skinned
-meshes with five material slots between them, a trail and the notices'
-card, and about 11,200 triangles, of which half are the shapes only PC
-draws. On Android and iOS it is one skinned mesh in one material, about
-5,600 triangles, one raycast and no contacts. On the `meta` avatar of
+124 synced bits in all, of the 256 an avatar may have. The four sizes
+ride the bus for eight bits between them, and the headings of all six
+things for eight more (below). What it costs in
+rank, on PC: one raycast, 21 contacts that count (the key's and the
+afflicting hand's) and 9 that run on the wearer's client alone, 19
+constraints, one station, four audio sources, two skinned meshes with
+five material slots between them, a trail and the notices' card, and
+about 11,700 triangles, of which half are the shapes only PC draws. On
+Android and iOS it is one skinned mesh in one material, about 6,000
+triangles, one raycast and one contact (the afflicting hand's). On the `meta` avatar of
 [cass-avatar](https://github.com/CassidyPrather/cass-avatar), with
 presence, flight and a seat as well, that comes to Medium on every
 platform.
@@ -392,15 +447,40 @@ six things cost the synced bits of one position.
 
 Pick "Aim" for a thing and you alone see it, riding the spot your pointer
 is on: the laser's dot, or a step in front of you when it points at
-nothing. Close the pointing hand into a fist, or press "Set down", and it
-stays. About two seconds later everyone sees it. In between, your client
-measures the spot, the bus reads it out ahead of its turn, and only then
-is the thing switched on, so nobody is ever shown a thing where it used
-to stand. "Shown" switches it off and on again without moving it, and
-"Clear all" takes everything away.
+nothing. Nobody else sees the laser while you aim, either: it is cast and
+drawn for you alone.
 
-Things stand upright in the world's own axes. The bus syncs no heading,
-so everything here is round.
+**Two hands.** The pointing hand aims, and turning it over turns the
+thing: back of the hand up, it faces the way you do; thumb up, it faces
+you; a quarter turn of the wrist is half a turn of the thing. A mark on
+the ground shows which way it will face. A red button floats in front
+of your chest on the side of your other hand, drawn for you alone. Push
+the other hand into it and the thing stays. No gesture is read for any
+of it.
+
+The button wants a deliberate push. It cannot be pressed in the first
+third of a second of aiming, nor by a hand that was already in it when
+the aiming began until that hand has come out; a hand has to come most
+of the way into it, and a graze does nothing. It clicks, sinks under the
+hand and turns white while the thing is being stored.
+
+About two seconds after the press everyone sees the thing. In between,
+your client measures the spot and the heading, the bus reads them out
+ahead of their turn, and only then is the thing switched on, so nobody
+is ever shown a thing where it used to stand. "Shown" switches it off
+and on again without moving it, and "Clear all" takes everything away.
+
+**Headings.** Things stand upright and turn about the vertical, the
+same way for everyone and for whoever arrives later: the bus carries a
+heading for each thing (world-sync's README has how), eight synced bits
+for all of them, in steps of about a degree and a half. A thing "at
+feet", like the pause, faces the way you do.
+
+**At a desk.** `Wirenook Game Master (Desktop)` is the same kit for
+someone without hands to aim with: the ray leaves from between the eyes
+and runs the way they look, "Set down" in a thing's menu places it, and a
+dial beside it turns it. It is a prefab of its own for an avatar of its
+own; the kit for a headset carries none of it.
 
 Every thing also has **a value**, a number from 0 to 1 that all clients
 read under one name: the size of a zone or of the pause. The wearer sets
@@ -429,16 +509,35 @@ narrating unseen can still roll for the table.
 
 ### Pause
 
-"Pause here" drops a ring where you stand, sized by its dial (one to
-sixteen metres), with a pause sign turning over the middle and a sound
-from the spot when it starts and when it ends. Everyone sees that much on
-every platform, also with your shaders blocked: it is plain geometry.
+"Pause here" drops a ring where you stand, sized by its dial (three to
+sixty-four metres, resting at twelve), with a pause sign turning over the
+middle and a sound from the spot when it starts and when it ends, heard
+as far as the largest pause reaches. Everyone sees that much on every
+platform, also with your shaders blocked: it is plain geometry.
 
-On PC the inside of the ring is dimmed as well, and everyone whose eyes
-are inside it gets a card on their screen saying the game is paused, for
-as long as it is. You are not dimmed: the dimming leaves alone whatever
-marks itself as a wirenook avatar (a stencil value its materials write),
-which means other avatars from this family are not dimmed either.
+On PC, for everyone whose eyes are inside the ring, the rest of the world
+is put out: everything beyond the edge goes dark (93 % of its light
+taken), so that what is inside is all there is to look at. What is
+inside stays lit. So do you, wherever you stand: the dark leaves alone
+whatever marks itself as a wirenook avatar (a stencil value its
+materials write), which means other avatars from this family are not
+darkened either. It is the inside face of a ball, drawn only where it is
+not hidden, multiplying what is behind it
+(`Wirenook/Stage Dark`): no copy of the screen and no depth texture.
+
+They also get a card on their screen saying the game is paused. It
+fades after six seconds and does not come back until the next pause.
+
+Who is inside is worked out in the shaders, from where each viewer's
+eyes are, so it reaches as far as the ring does: no contact (which stops
+at three metres) is involved. People outside see the ring and the sign
+and nothing else. Android and iOS draw the ring and the sign and play the
+sounds; no shader they allow can darken one side of a boundary and not
+the other.
+
+A kit built with `PauseTool.Spotlight` hangs a real light over the middle
+for as long as the pause lasts. A light ranks an avatar Poor by itself,
+so it is for a kit that is Poor already (the crypt's).
 
 "Paused" ends it.
 
@@ -475,10 +574,9 @@ start with, and the choice is kept), the pointing gesture lights it too.
 world or player, thirty metres at most. Every viewer's client casts that
 ray for itself from the hand as it sees it, so nothing of it is synced.
 
-The ray runs the way the hand points, not the finger: a fist is how
-things are set down, and a ray along a curled finger would point at your
-palm. All of it is drawn only where you are (see
-[the invisible switch](#the-invisible-switch)).
+The ray runs the way the hand points, not the finger, so that it stays
+put while the hand turns over to turn what it aims. All of it is drawn
+only where you are (see [the invisible switch](#the-invisible-switch)).
 
 ### Portal
 
@@ -512,6 +610,46 @@ senders and one is on. Android and iOS allow eight contacts before an
 avatar is ranked Poor, so mobile builds leave the contacts and the menu
 entry out.
 
+### The affliction tracker
+
+`Wirenook Afflictions` is not part of the kit: it goes on a character's
+avatar, a player's or an actor's, for a game in which a character can
+take three afflictions and is then out. Three marks float in a row over
+the wearer's head, facing the way the wearer faces and filling from the
+left as someone in front sees them, and with all three one stroke is
+struck through the row. What each affliction was is not recorded: the marks
+are marks. It is shown to everyone while "Shown" is on.
+
+It is worked by the director, by touch. With "Afflicting hand" on in the
+kit, the pointing hand carries a sender and a red bead about the wrist
+that everyone sees:
+
+| Where the hand rests | For how long | What it does |
+| --- | --- | --- |
+| On the character's chest | 0.8 s | Adds one (no more than three) |
+| On the marks | 0.8 s | Takes one off |
+| On the marks, kept there | 2.5 s | Takes them all off |
+
+A brush in passing does nothing, and a hand that stays adds one and no
+more until it is taken away. While a hand is on, the marks throb for
+everyone; when the count changes, a mark pops in with a thud or out
+with a pop, heard from the character. The wearer's own menu has "Add
+one", "Take one off" and "Clear" as well, to put a mistake right.
+
+It costs four synced bits (shown, the count, a hand is on), two
+receivers that run on the wearer's client alone and so count for
+nothing, one constraint, and about 200 triangles joined to the avatar's
+own mesh. Its marks are drawn in three swatches of the wirenook palette
+(`ink`, `grey-light`, `glow-red`). An avatar whose root says where those
+are on its own texture (`WirenookSwatches`, net.wirenook.assets) has the
+marks drawn from it, in its own material, so they cost no material slot;
+the robot of cass-avatar paints them into its atlas for that, and wears
+the tracker at no cost in rank on any platform. On any other avatar the
+marks keep the palette's material, which is a slot of their own: on
+Android and iOS one slot more can be a rank.
+
+The count is not kept when the wearer changes avatar.
+
 ### A kit for one module
 
 The kit is a list of tools, and a game master made for one module is the
@@ -533,13 +671,18 @@ before any tool's second:
 | `Things(plan)` | Names what it sets down: `plan.Thing("Trap")`, or `plan.Thing("Alarm", atFeet: true)` for something dropped where the wearer stands. `value:` is what the thing's value rests at, and `rehearsed: true` makes it part of a course (below). |
 | `Build(kit)` | Makes its objects. `kit.Stage.Hold("Trap", kit.Stage["Trap"])` gives a bone that stands where the thing does and rides the wearer's aim while they place it. `kit.Solid` is the mesh every platform draws (`ShapeMesh`: boxes, rings, bends, balls, slices of a ball, in swatches of the wirenook palette, of which `glow-cyan` and `cyan` follow the signature colour). `kit.Effects` is the PC-only mesh; `kit.Effect(material)` gives a slot in it. |
 | `Layers(kit)` | Adds its layers to `kit.Fx`. `kit.Stage.Show(fx, name, paths, audience)` pops bones in for an audience and keeps the meshes' bounds whole meanwhile. A thing has `Standing` (on show, for a client that knows where), `Mine` (the wearer, while placing it) and `Shown` (either) as audiences, to narrow with `And` (see [selective-animation](https://github.com/CassidyPrather/selective-animation)); `GameMaster.Backstage` is the people backstage and the wearer. |
-| `Menu(kit)` | Adds its parameters to `kit.Parameters` and its folder with `kit.Folder(label, icon)`; `kit.Stage.MenuAim`, `MenuNow`, `MenuShown` and `MenuSet` are the stage's controls for a thing. |
+| `Menu(kit)` | Adds its parameters to `kit.Parameters` and its folder with `kit.Folder(label, icon)`; `kit.Stage.MenuAim`, `MenuNow`, `MenuShown` and `MenuSet` are the stage's controls for a thing (`MenuSet` only does anything on a kit for a desk). |
 
 **A value for each thing.** `thing.Value` is a float every client has
-(the stage's bus carries it): read it with `MotionTime` for a size or a
-heading, and give the wearer its dial with `kit.Stage.MenuValue`. It
-costs no synced bits beyond the eight the bus spends on all of them, and
-arrives a second or two after the wearer changes it.
+(the stage's bus carries it): read it with `MotionTime` for a size, and
+give the wearer its dial with `kit.Stage.MenuValue`. It costs no synced
+bits beyond the eight the bus spends on all of them, and arrives a second
+or two after the wearer changes it.
+
+**A heading for each thing.** A bone held with `kit.Stage.Hold` is
+already turned the way its thing was set down. `thing.Heading` is the
+same as a float (-1 to 1 for half a turn either way), for whatever else
+has to know: the crypt's rift tells its shader.
 
 **A course, rehearsed.** A thing asked for with `rehearsed: true` is
 laid out behind the scenes: set down, it stands for the wearer and the
@@ -589,9 +732,11 @@ client and one for a viewer's, with parameter drivers carried out, the
 bus's readings worked out and the synced parameters copied across ten
 times a second (world-sync's check does the standing-in):
 
-- **Setting down.** A thing set down with a fist is on show for everyone
-  1.8 s after the click; moved with the menu's button, 2.5 s; the pause,
-  1.9 s. At no moment is a viewer shown a thing anywhere but where it
+- **Setting down.** A thing set down with the button is on show for
+  everyone 1.8 s after the press; moved, 2.3 s; the pause, 1.9 s. A fist
+  sets nothing down; nor does a hand that was in the button before the
+  aiming began, nor one that only grazes it. A viewer is not shown the
+  mark, the button or the beam. At no moment is a viewer shown a thing anywhere but where it
   stood before or where it stands now. Someone who arrives afterwards has
   everything within one round of the bus (5.7 s for six things). The
   switch takes a thing away and brings it back in place; clearing reaches
@@ -605,6 +750,18 @@ times a second (world-sync's check does the standing-in):
   switch, the gesture and the wearer not being drawn.
 - **The key.** Each of the nineteen choices switches on its own sender
   and no other, and each pip follows its trait.
+- **Facing.** The wrist's turn is doubled to within a tenth of a degree;
+  a thing set down facing 123 degrees faces within 0.4 of that for a
+  viewer.
+- **The pause.** Its dial runs from 3 to 64 m; the dark comes on with it
+  and stays as long as it does; the card has gone after 7.2 s.
+- **At a desk.** The desktop kit has no button and no wrist's receiver;
+  its dial turns the thing from facing the wearer once round, and "Set
+  down" places it.
+- **The affliction tracker** (`Verify Afflictions`): a hand that stays
+  0.8 s adds one and no more, three is out, a hand on the marks takes one
+  off and after 2.5 s all of them, a brush does nothing, a switched-off
+  tracker feels nothing, and the menu does the same as hands.
 - **What it carries**: the counts above, and that nothing every platform
   draws is skinned to a bone mobile builds leave out.
 - **The sizes on the bus**, by world-sync's check: every slot's value
@@ -629,8 +786,17 @@ Not checked, because only a client can. For each, what to do to find out:
 - **The dice.** Roll 2d20 with a friend watching: that their board shows
   your numbers, and that the numbers vary. It rests on a parameter driver
   drawing whole numbers at random between two ends, both included.
-- **The pause's card.** Stand inside with a friend outside: only the one
-  inside should have the card.
+- **The pause.** Stand inside with a friend outside: only the one inside
+  should have the card and the dark, the card should be gone after six
+  seconds, and the director should stay lit. Then make it large (thirty
+  metres) and check from both ends of it.
+- **The button.** Aim a zone and press the button with the other hand:
+  that it is where a hand finds it, that a press is felt (the sound and
+  the white), and that turning the pointing hand over turns the mark.
+  This rests on a contact receiver reading another sender's position in
+  its own turned axes.
+- **Afflictions.** With a friend wearing the tracker: rest the armed hand
+  on their chest for a second, then on the marks.
 - **The portal.** That a station whose arrival point is far from its
   collider takes a traveller there, as the catch-up portal of
   avatar-stations also assumes.
@@ -651,9 +817,8 @@ Not checked, because only a client can. For each, what to do to find out:
   checked in the Unity editor.
 - The ping and the beacon have only been checked in the Unity editor: that
   they build, and where the beacon's shader puts the pin and the arrow from
-  a set of camera positions. Whether a fist is a comfortable "click" on real
-  controllers, how far apart viewers' markers land, and how the arrow sits
-  in a headset are all untried.
+  a set of camera positions. How far apart viewers' markers land, and how
+  the arrow sits in a headset, are untried.
 - Whether the client caps a mesh's bounds on avatars has not been checked.
   If it does, the beacon's arrow only shows while the avatar is near the
   edge of view.

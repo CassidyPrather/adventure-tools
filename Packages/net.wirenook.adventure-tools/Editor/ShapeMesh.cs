@@ -161,6 +161,56 @@ namespace Wirenook.AdventureTools.Editor
         }
 
         /// <summary>
+        /// A ball, a metre in radius, whose every vertex knows which way is
+        /// out from the middle: its normal is the direction it lies in, and
+        /// is the same for every face that meets there. A shader that has
+        /// to know where the ball's middle is, wherever its bone has taken
+        /// it, steps back from each vertex along its normal by the radius.
+        /// Faces are seen from outside.
+        /// </summary>
+        public ShapeMesh Shell(int rings = 12, int segments = 24)
+        {
+            var first = _positions.Count;
+            for (var ring = 0; ring <= rings; ring++)
+            {
+                var polar = Mathf.PI * ring / rings;
+                for (var segment = 0; segment <= segments; segment++)
+                {
+                    var around = 2f * Mathf.PI * segment / segments;
+                    var out_ = new Vector3(Mathf.Sin(polar) * Mathf.Cos(around), Mathf.Cos(polar), Mathf.Sin(polar) * Mathf.Sin(around));
+                    Vertex(out_, out_);
+                }
+            }
+
+            void Triangle(int a, int b, int c)
+            {
+                var pa = _positions[a];
+                var seen = Vector3.Cross(_positions[b] - pa, _positions[c] - pa);
+                if (seen.sqrMagnitude < 1e-12f) return;
+                // Unity's front faces are wound clockwise, as in Face.
+                var flip = Vector3.Dot(seen, pa + _positions[b] + _positions[c] - 3f * _place.MultiplyPoint3x4(Vector3.zero)) < 0f;
+                _triangles[_submesh].Add(a);
+                _triangles[_submesh].Add(flip ? c : b);
+                _triangles[_submesh].Add(flip ? b : c);
+            }
+
+            for (var ring = 0; ring < rings; ring++)
+            {
+                for (var segment = 0; segment < segments; segment++)
+                {
+                    var a = first + ring * (segments + 1) + segment;
+                    var b = a + 1;
+                    var c = a + segments + 1;
+                    var d = c + 1;
+                    Triangle(a, c, d);
+                    Triangle(a, d, b);
+                }
+            }
+
+            return this;
+        }
+
+        /// <summary>
         /// The four corners of a card, all resting on one point: a shader
         /// draws the card somewhere else and takes this point as where it
         /// belongs. Each corner's UV says which corner it is, (0, 0) the

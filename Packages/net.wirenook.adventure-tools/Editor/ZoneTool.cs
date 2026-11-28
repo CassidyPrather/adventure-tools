@@ -4,6 +4,7 @@ using UnityEngine;
 using Wirenook.AdventureTools.Core;
 using Wirenook.Assets.Editor;
 using Wirenook.SelectiveAnimation.Core;
+using Wirenook.SelectiveAnimation.Editor;
 
 namespace Wirenook.AdventureTools.Editor
 {
@@ -137,15 +138,32 @@ namespace Wirenook.AdventureTools.Editor
     }
 
     /// <summary>
-    /// The pause: dropped where the game master stands, with a radius.
+    /// The pause: dropped where the director stands, with a radius.
     ///
     /// Everyone, on every platform and with the avatar's shaders blocked,
     /// sees a ring on the ground and a pause sign turning over its middle:
-    /// plain geometry. On PC the inside is dimmed as well, the game master
-    /// and anything else that marks itself as a wirenook avatar excepted,
-    /// and the people whose eyes are inside get a card on their screen that
-    /// says so (Shaders/WirenookStageNotice). A sound plays from the spot
-    /// when it begins and when it ends.
+    /// plain geometry. A sound plays from the spot when it begins and when
+    /// it ends, and is heard as far as the largest pause reaches.
+    ///
+    /// On PC the people whose eyes are inside also have the rest of the
+    /// world put out: everything beyond the edge of the pause goes dark,
+    /// deep enough that only what is inside is left to look at
+    /// (Shaders/WirenookStageDark). What is inside stays lit, and so does
+    /// anything that marks itself as a wirenook avatar, the director
+    /// first, wherever it stands. They also get a card on their screen
+    /// that says the game is paused (Shaders/WirenookStageNotice), which
+    /// fades after a few seconds and stays away until the next pause.
+    /// Both go by where the viewer's eyes are, worked out in the shader,
+    /// so neither is limited by how far a contact reaches. People outside
+    /// are shown the ring and the sign and nothing else.
+    ///
+    /// Android and iOS draw the ring and the sign and play the sounds: no
+    /// shader they allow can darken one side of a boundary and not the
+    /// other.
+    ///
+    /// With <see cref="Spotlight"/>, a real light hangs over the middle
+    /// for as long as the pause lasts. A light takes an avatar to Poor by
+    /// itself, so it is for a kit that is Poor already.
     ///
     /// Synced: on show (the stage's bit). The size is the pause's value on
     /// the stage, which rides the bus.
@@ -160,16 +178,24 @@ namespace Wirenook.AdventureTools.Editor
         /// <summary>Metres above the ground the point is that a viewer's eyes are measured from.</summary>
         public const float EyeLevel = 1.2f;
 
-        /// <summary>How far the sounds carry, in metres.</summary>
-        public const float Heard = 25f;
+        /// <summary>How far the sounds carry, in metres: as far as the largest pause reaches.</summary>
+        public const float Heard = PauseModel.LargestRadius;
+
+        /// <summary>Hang a real light over the middle of the pause. It ranks the avatar Poor.</summary>
+        public bool Spotlight;
+
+        /// <summary>Metres above the ground the light hangs, and how wide it opens, in degrees.</summary>
+        public const float SpotHeight = 7f;
+        public const float SpotAngle = 120f;
 
         private Transform _bone;
         private Transform _size;
         private Transform _sign;
+        private Light _light;
 
         public void Things(StagePlan plan)
         {
-            plan.Thing(ThingName, atFeet: true, value: ZoneModel.RestingAmount);
+            plan.Thing(ThingName, atFeet: true, value: PauseModel.RestingAmount);
         }
 
         public void Build(GameMaster kit)
@@ -184,13 +210,34 @@ namespace Wirenook.AdventureTools.Editor
                 .Box(new Vector3(-0.11f, 0f, 0f), new Vector3(0.12f, 0.42f, 0.07f))
                 .Box(new Vector3(0.11f, 0f, 0f), new Vector3(0.12f, 0.42f, 0.07f));
 
-            var dim = kit.Effect(GameMasterBuild.Material(GameMasterBuild.DimMaterial));
-            kit.Effects.On(_size).Slot(dim).Slice(0f, 1f, 0f, 360f, 12, 24);
+            var dark = kit.Effect(GameMasterBuild.Material(GameMasterBuild.DarkMaterial));
+            kit.Effects.On(_size).Slot(dark).Shell(12, 24);
             var card = kit.Effect(GameMasterBuild.Material(GameMasterBuild.CardMaterial));
             kit.Effects.On(_bone).Slot(card).Corners(new Vector3(0f, EyeLevel, 0f));
 
             // Heard from the spot itself, and from further off than a cue: it is for the whole table.
             WirenookSounds.Source(_bone.gameObject, shared: false).GetComponent<VRC.SDK3.Avatars.Components.VRCSpatialAudioSource>().Far = Heard;
+
+            var lamp = _bone.Find("Spotlight");
+            if (Spotlight)
+            {
+                var holder = GameMasterBuild.Bone(_bone.gameObject, "Spotlight", new Vector3(0f, SpotHeight, 0f));
+                holder.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                _light = FeaturePrefab.Ensure<Light>(holder.gameObject);
+                _light.type = LightType.Spot;
+                _light.spotAngle = SpotAngle;
+                _light.range = SpotHeight * 3f;
+                _light.intensity = 1.6f;
+                _light.color = new Color(1f, 0.93f, 0.8f);
+                _light.shadows = LightShadows.None;
+                _light.renderMode = LightRenderMode.Auto;
+                // On for as long as the pause is shown (Layers).
+                _light.enabled = false;
+            }
+            else if (lamp != null)
+            {
+                UnityEngine.Object.DestroyImmediate(lamp.gameObject);
+            }
         }
 
         public void Layers(GameMaster kit)
@@ -198,19 +245,31 @@ namespace Wirenook.AdventureTools.Editor
             var fx = kit.Fx;
             var thing = kit.Stage[ThingName];
             var effects = GameMaster.EffectsName;
-            GameMasterBuild.Sized(fx, "Pause Size", kit.Path(_size), thing.Value, (clip, radius) =>
+            GameMasterBuild.Sized(fx, "Pause Size", kit.Path(_size), thing.Value, PauseModel.Radius, PauseModel.RestingAmount, (clip, radius) =>
                 clip.Material<SkinnedMeshRenderer>(effects, "_Radius", radius));
 
             var signPath = kit.Path(_sign);
+            var lightPath = _light != null ? kit.Path(_light.transform) : null;
             var states = kit.Stage.Show(fx, "Pause", new[] { kit.Path(_bone) }, thing.Shown, (clip, phase) =>
             {
-                var card = phase == "appear" ? AnimationCurve.EaseInOut(0f, 0f, PopToggle.AppearSeconds, 1f)
+                var dark = phase == "appear" ? AnimationCurve.EaseInOut(0f, 0f, PopToggle.AppearSeconds, 1f)
                     : phase == "disappear" ? AnimationCurve.EaseInOut(0f, 1f, PopToggle.DisappearSeconds, 0f)
                     : AnimationCurve.Constant(0f, 1f / 60f, phase == "on" ? 1f : 0f);
-                clip.Material<SkinnedMeshRenderer>(effects, "_Show", card);
+                clip.Material<SkinnedMeshRenderer>(effects, "_Dark", dark);
+                if (lightPath != null) clip.Constant(lightPath, typeof(Light), "m_Enabled", phase == "off" ? 0f : 1f);
                 if (phase != "on") return;
                 clip.Curve(signPath, typeof(Transform), "localEulerAnglesRaw.y", AnimationCurve.Linear(0f, 0f, 8f, 360f)).Loop();
             });
+
+            // The card: it comes up as the pause begins, stays a few
+            // seconds, fades, and is not shown again until the next pause.
+            // The clip does not loop, so the layer rests on its last frame.
+            var told = PauseModel.NoticeSeconds;
+            var telling = fx.Clip("pause card telling", clip => clip.Material<SkinnedMeshRenderer>(effects, "_Show", new AnimationCurve(
+                new Keyframe(0f, 0f, 0f, 0f), new Keyframe(0.3f, 1f, 0f, 0f), new Keyframe(told, 1f, 0f, 0f),
+                new Keyframe(told + PauseModel.NoticeFadeSeconds, 0f, 0f, 0f))));
+            var silent = fx.Clip("pause card silent", clip => clip.Material<SkinnedMeshRenderer>(effects, "_Show", 0f));
+            thing.Shown.Layer(fx, "Pause Card", telling, silent);
             var source = kit.Path(_bone) + "/" + WirenookSounds.SourceName;
             WirenookSounds.PlayOnEnter(states.Appear, source, "pause");
             WirenookSounds.PlayOnEnter(states.Disappear, source, "resume");

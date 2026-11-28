@@ -29,6 +29,16 @@ namespace Wirenook.AdventureTools.Editor
 
         /// <summary>The colour of the light, the beam and the dot: a swatch of the stage's material that follows the signature colour.</summary>
         public string Swatch = "glow-cyan";
+
+        /// <summary>
+        /// Point with the head and not the hand: the ray leaves from between
+        /// the eyes and runs the way the wearer looks. For someone at a desk,
+        /// whose hands go nowhere. The light stays on the fingertip.
+        /// </summary>
+        public bool FromHead;
+
+        /// <summary>Metres above the feet the eyes are, for a ray from the head.</summary>
+        public float EyeHeight = 1.55f;
     }
 
     /// <summary>
@@ -83,6 +93,9 @@ namespace Wirenook.AdventureTools.Editor
 
         /// <summary>Where the ray ends.</summary>
         public Transform Dot { get; private set; }
+
+        /// <summary>Where the ray starts, facing along it: x to the right of the hand, y out of its back.</summary>
+        public Transform Ray => _ray;
 
         /// <summary>The fingertip.</summary>
         public Transform Tip { get; private set; }
@@ -142,27 +155,52 @@ namespace Wirenook.AdventureTools.Editor
             trail.colorGradient = fade;
 
             var hand = FeaturePrefab.Child(holder, "Hand");
-            FeaturePrefab.AttachToBone(hand, Options.Hand);
             var grip = FeaturePrefab.Child(hand, "Grip");
-            var fit = FeaturePrefab.Ensure<WirenookHandGrip>(grip);
-            fit.hand = Options.Hand;
-            fit.alongFingers = 0.07f;
-            fit.intoPalm = 0f;
-            // Nothing is held: the hand keeps its own pose.
-            fit.held = new List<WirenookHeldWhen>();
-
             var ray = FeaturePrefab.Child(grip, "Ray");
             _ray = ray.transform;
-            // It leaves from the fingertip and runs the way the hand points.
-            var ride = FeaturePrefab.Ensure<VRCPositionConstraint>(ray);
-            ride.ClearSources();
-            ride.AddSource(new VRCConstraintSource { SourceTransform = Tip, Weight = 1f });
-            ride.PositionOffset = Vector3.zero;
-            ride.IsActive = true;
-            // Unlocked constraints re-measure their offset instead of moving the object.
-            ride.Locked = true;
-            ride.FreezeToWorld = false;
-            ride.RebakeOffsetsWhenUnfrozen = false;
+            var fit = grip.GetComponent<WirenookHandGrip>();
+            var ride = ray.GetComponent<VRCPositionConstraint>();
+            if (Options.FromHead)
+            {
+                // Under the head, where it stands now: between the eyes,
+                // facing the way the avatar does, whatever the head bone's
+                // own axes are.
+                var proxy = FeaturePrefab.Ensure<ModularAvatarBoneProxy>(hand);
+                proxy.boneReference = HumanBodyBones.Head;
+                proxy.subPath = "";
+                proxy.attachmentMode = BoneProxyAttachmentMode.AsChildKeepWorldPose;
+                hand.transform.localPosition = new Vector3(0f, Options.EyeHeight, 0.08f);
+                hand.transform.localRotation = Quaternion.identity;
+                grip.transform.localPosition = Vector3.zero;
+                grip.transform.localRotation = Quaternion.identity;
+                ray.transform.localPosition = Vector3.zero;
+                ray.transform.localRotation = Quaternion.identity;
+                if (fit != null) Object.DestroyImmediate(fit);
+                if (ride != null) Object.DestroyImmediate(ride);
+            }
+            else
+            {
+                hand.transform.localPosition = Vector3.zero;
+                hand.transform.localRotation = Quaternion.identity;
+                FeaturePrefab.AttachToBone(hand, Options.Hand);
+                fit = FeaturePrefab.Ensure<WirenookHandGrip>(grip);
+                fit.hand = Options.Hand;
+                fit.alongFingers = 0.07f;
+                fit.intoPalm = 0f;
+                // Nothing is held: the hand keeps its own pose.
+                fit.held = new List<WirenookHeldWhen>();
+
+                // It leaves from the fingertip and runs the way the hand points.
+                ride = FeaturePrefab.Ensure<VRCPositionConstraint>(ray);
+                ride.ClearSources();
+                ride.AddSource(new VRCConstraintSource { SourceTransform = Tip, Weight = 1f });
+                ride.PositionOffset = Vector3.zero;
+                ride.IsActive = true;
+                // Unlocked constraints re-measure their offset instead of moving the object.
+                ride.Locked = true;
+                ride.FreezeToWorld = false;
+                ride.RebakeOffsetsWhenUnfrozen = false;
+            }
 
             var dot = FeaturePrefab.Child(_root, "Dot");
             Dot = dot.transform;
@@ -203,8 +241,9 @@ namespace Wirenook.AdventureTools.Editor
         /// </summary>
         /// <param name="alsoCast">
         /// Someone else who needs the ray, the light and the beam: the stage,
-        /// while the wearer aims where to set something down. A parameter
-        /// every client holds the same.
+        /// while the wearer aims where to set something down. That is the
+        /// wearer's business alone, so it is an audience of one: nobody
+        /// else casts the ray or is shown the beam for it.
         /// </param>
         /// <param name="keepDrawn">Curves a clip must carry while it shows anything (see <see cref="Stage.KeepDrawn"/>).</param>
         public void AddLayers(ControllerBuilder fx, Audience alsoCast = null, System.Action<ClipBuilder> keepDrawn = null)

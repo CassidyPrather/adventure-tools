@@ -116,5 +116,72 @@ namespace Wirenook.AdventureTools.Tests
             Assert.AreEqual(Reach.Chosen, Named("Whisper").Heard);
             Assert.AreEqual(Reach.Chosen, Named("Appear").Shown);
         }
+
+        [Test]
+        public void TheInvisibleSwitchHidesFromTheRoomAndNeverFromBackstage()
+        {
+            foreach (Reach shown in System.Enum.GetValues(typeof(Reach)))
+            {
+                Assert.IsFalse(PresenceModel.Drawn(shown, true, Viewer.Stranger), shown + ": a stranger");
+                Assert.IsFalse(PresenceModel.Drawn(shown, true, Viewer.Marked), shown + ": someone chosen");
+                Assert.IsTrue(PresenceModel.Drawn(shown, true, Viewer.Member), shown + ": someone backstage");
+                Assert.IsTrue(PresenceModel.Drawn(shown, true, Viewer.Self), shown + ": the wearer");
+                Assert.IsTrue(PresenceModel.Spectral(shown, true, Viewer.Self), shown + ": the wearer sees a spectre, and so knows");
+                Assert.IsTrue(PresenceModel.Spectral(shown, true, Viewer.Member), shown + ": backstage sees a spectre");
+            }
+        }
+
+        [Test]
+        public void BackstageIsNeverLeftOut()
+        {
+            foreach (Reach shown in System.Enum.GetValues(typeof(Reach)))
+            {
+                foreach (Reach heard in System.Enum.GetValues(typeof(Reach)))
+                {
+                    foreach (var unseen in new[] { false, true })
+                    {
+                        Assert.IsTrue(PresenceModel.Drawn(shown, unseen, Viewer.Member));
+                        Assert.IsTrue(PresenceModel.Audible(heard, Viewer.Member));
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void AnApparitionIsForTheChosenAlone()
+        {
+            Assert.IsTrue(PresenceModel.Apparent(Reach.Chosen, Reach.Chosen, false, Viewer.Marked));
+            Assert.IsTrue(PresenceModel.Apparent(Reach.Everyone, Reach.Chosen, false, Viewer.Marked), "heard by the chosen alone, while everyone sees");
+            Assert.IsTrue(PresenceModel.Apparent(Reach.Chosen, Reach.Everyone, false, Viewer.Marked));
+            Assert.IsFalse(PresenceModel.Apparent(Reach.Everyone, Reach.Everyone, false, Viewer.Marked), "nothing is for them alone");
+            Assert.IsFalse(PresenceModel.Apparent(Reach.Backstage, Reach.Chosen, false, Viewer.Marked), "they do not see the wearer at all");
+            Assert.IsFalse(PresenceModel.Apparent(Reach.Chosen, Reach.Chosen, true, Viewer.Marked), "invisible is invisible");
+            Assert.IsFalse(PresenceModel.Apparent(Reach.Chosen, Reach.Chosen, false, Viewer.Stranger));
+            Assert.IsFalse(PresenceModel.Apparent(Reach.Chosen, Reach.Chosen, false, Viewer.Member), "backstage sees a spectre");
+            Assert.IsFalse(PresenceModel.Apparent(Reach.Chosen, Reach.Chosen, false, new Viewer(false, true, true)));
+            Assert.IsFalse(PresenceModel.Apparent(Reach.Chosen, Reach.Chosen, false, Viewer.Self));
+            Assert.LessOrEqual(PresenceModel.ApparitionLight, 0.5f, "over a half the shader leaves pixels out");
+        }
+
+        [Test]
+        public void EveryPresetIsFoundByItsSettings()
+        {
+            for (var index = 0; index < PresenceModel.Presets.Count; index++)
+                Assert.AreEqual(index + 1, PresenceModel.PresetFor(PresenceModel.Presets[index].Shown, PresenceModel.Presets[index].Heard));
+            Assert.AreEqual(0, PresenceModel.PresetFor(Reach.Everyone, Reach.Backstage), "seen and not heard is no preset");
+        }
+
+        [Test]
+        public void ThreeCuesTravelAsTwoBits()
+        {
+            Assert.AreEqual(3, PresenceModel.Cues.Count);
+            var seen = new System.Collections.Generic.HashSet<int>();
+            for (var cue = 1; cue <= PresenceModel.Cues.Count; cue++)
+            {
+                var bits = (PresenceModel.CueBitLow(cue) ? 1 : 0) + (PresenceModel.CueBitHigh(cue) ? 2 : 0);
+                Assert.AreEqual(cue, bits);
+                Assert.IsTrue(seen.Add(bits));
+            }
+        }
     }
 }

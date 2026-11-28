@@ -25,10 +25,11 @@ namespace Wirenook.AdventureTools.Editor
     /// <see cref="PresenceModel"/>. It also checks the prefabs are wired as
     /// the design says.
     ///
-    /// What it cannot check: that a client stops drawing a renderer that
-    /// is disabled this way, that a voice goes with the head bone, and the
-    /// circle and the pointer themselves (net.wirenook.selective-animation
-    /// has a probe for those).
+    /// What it cannot check: what a build makes of the switch (it becomes
+    /// materials there; an avatar's own checks look at that), that a voice
+    /// goes with the head bone, the drivers behind the menu, and the circle
+    /// and the pointer themselves (net.wirenook.selective-animation has a
+    /// probe for those).
     /// </summary>
     public static class PresenceCheck
     {
@@ -118,9 +119,10 @@ namespace Wirenook.AdventureTools.Editor
                 _materials.GetPropertyBlock(block);
                 return block.HasFloat(name) ? block.GetFloat(name) : 0f;
             }
-            public bool Resting => Body.sharedMaterial == _resting;
 
             public T Component<T>() where T : Component => _instance.GetComponentsInChildren<T>(true).First();
+
+            public Transform Named(string name) => _instance.GetComponentsInChildren<Transform>(true).First(candidate => candidate.name == name);
 
             public void Dispose()
             {
@@ -129,7 +131,11 @@ namespace Wirenook.AdventureTools.Editor
             }
         }
 
-        /// <summary>The invisible switch: gone for everyone else, there for the wearer, and obedient to presence.</summary>
+        /// <summary>
+        /// The invisible switch: gone for the room, there for the wearer as
+        /// a spectre and for whoever is backstage with them, obedient to
+        /// presence, and the one that draws spectres and apparitions.
+        /// </summary>
         private static void Switch(List<string> problems)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PresenceBuild.UnseenPrefab);
@@ -146,29 +152,62 @@ namespace Wirenook.AdventureTools.Editor
             if (prefab.GetComponentsInChildren<Component>(true).Any(component => component is Renderer || component is VRCContactReceiver || component is VRCContactSender))
                 problems.Add("invisible switch: it carries a component that counts for rank");
 
+            var standIn = prefab.GetComponentInChildren<WirenookAvatarRenderers>(true);
+            var mobile = AssetDatabase.LoadAssetAtPath<Material>(PresenceBuild.SpectreMobileMaterial);
+            if (standIn == null || standIn.spectre == null || standIn.spectre != mobile)
+                problems.Add("invisible switch: it does not name the material a spectre is drawn with on Android and iOS");
+            if (standIn != null && (standIn.restHidden || standIn.swapsAreForMobile))
+                problems.Add("invisible switch: its stand-in is marked for an avatar that rests undrawn, or as swapping materials");
+            if (prefab.GetComponentInChildren<WirenookAvatarMaterials>(true) == null)
+                problems.Add("invisible switch: no stand-in for the avatar's materials; a PC build would draw no spectre");
+            if (Shader.Find("Wirenook/lilToon") == null || Shader.Find("Wirenook/lilToon").FindPropertyIndex(Presence.SpectralProperty) < 0)
+                problems.Add("invisible switch: Wirenook/lilToon has no " + Presence.SpectralProperty + " to draw a spectre with");
+
+            var seen = CircleNames.Seen(PresenceModel.BackstageCircle);
             using (var rig = new Rig(PresenceBuild.UnseenPrefab, PresenceBuild.UnseenController))
             {
                 if (rig.Drawn) problems.Add("invisible switch: drawn on the first frame; it has to start undrawn");
+                if (!rig.Has(seen)) problems.Add("invisible switch: it does not ask whether the viewer is backstage (" + seen + ")");
 
-                void Expect(string when, bool drawn)
+                // How it is drawn, as the layer says it: 0 not at all, 1 as it is, 2 a spectre, 3 an apparition.
+                void Expect(string when, int drawn)
                 {
                     rig.Run(0.2f);
-                    if (rig.Drawn != drawn) problems.Add("invisible switch, " + when + ": " + (rig.Drawn ? "drawn" : "not drawn"));
+                    var says = Mathf.RoundToInt(rig.Float(WirenookSignals.Drawn));
+                    var light = rig.Property(Presence.SpectralProperty);
+                    var wanted = drawn == 2 ? 1f : drawn == 3 ? PresenceModel.ApparitionLight : 0f;
+                    if (says != drawn) problems.Add("invisible switch, " + when + ": it says " + says + " and " + drawn + " was meant");
+                    if (rig.Drawn != drawn > 0) problems.Add("invisible switch, " + when + ": " + (rig.Drawn ? "drawn" : "not drawn"));
+                    if (drawn > 0 && !Mathf.Approximately(light, wanted))
+                        problems.Add("invisible switch, " + when + ": the avatar's shader is given " + light + " of a spectre, not " + wanted);
                 }
 
                 rig.Set("IsLocal", false);
-                Expect("someone else's client, switch off", true);
+                Expect("someone else's client, switch off", 1);
                 rig.Set(WirenookSignals.Unseen, true);
-                Expect("someone else's client, switch on", false);
+                Expect("someone else's client, switch on", 0);
+                rig.Set(seen, true);
+                Expect("the client of someone backstage with the wearer, switch on", 1);
+                rig.Set(WirenookSignals.Spectral, 1f);
+                Expect("the same, told by presence that the wearer is a spectre", 2);
+                rig.Set(WirenookSignals.Spectral, 0f);
+                rig.Set(seen, false);
                 rig.Set("IsLocal", true);
-                Expect("the wearer's own client, switch on", true);
+                Expect("the wearer's own client, switch on: a spectre, so that they know", 2);
                 rig.Set(WirenookSignals.Unseen, false);
+                Expect("the wearer's own client, switch off", 1);
                 rig.Set(WirenookSignals.Hidden, 1f);
-                Expect("the wearer's own client, hidden by presence", false);
+                Expect("the wearer's own client, hidden by presence", 0);
                 rig.Set("IsLocal", false);
-                Expect("someone else's client, hidden by presence", false);
+                Expect("someone else's client, hidden by presence", 0);
                 rig.Set(WirenookSignals.Hidden, 0f);
-                Expect("someone else's client, hidden no longer", true);
+                Expect("someone else's client, hidden no longer", 1);
+                rig.Set(WirenookSignals.Spectral, 0.5f);
+                Expect("someone else's client, told the wearer is an apparition", 3);
+                rig.Set(WirenookSignals.Spectral, 1f);
+                Expect("someone else's client, told the wearer is a spectre", 2);
+                rig.Set(WirenookSignals.Hidden, 1f);
+                Expect("someone else's client, a spectre and hidden: hidden", 0);
             }
         }
 
@@ -188,7 +227,7 @@ namespace Wirenook.AdventureTools.Editor
             var synced = declared.Where(parameter => parameter.syncType != ParameterSyncType.NotSynced && !parameter.localOnly).ToList();
             var bits = synced.Sum(parameter => parameter.syncType == ParameterSyncType.Bool ? 1 : 8);
             text.AppendLine(label + bits + " synced bits (" + string.Join(", ", synced.Select(parameter => parameter.nameOrPrefix)) + ")");
-            if (bits != 8) problems.Add(label + bits + " synced bits; four of presence's own and the selector's four were meant");
+            if (bits != 10) problems.Add(label + bits + " synced bits; six of presence's own and the selector's four were meant");
 
             void Default(string name, float wanted)
             {
@@ -203,6 +242,9 @@ namespace Wirenook.AdventureTools.Editor
             Default(PresenceModel.HeardChosen, PresenceModel.WithChosen(options.Heard) ? 1f : 0f);
             Default(PresenceModel.Shown, (int)options.Shown);
             Default(PresenceModel.Heard, (int)options.Heard);
+            Default(PresenceModel.Preset, PresenceModel.PresetFor(options.Shown, options.Heard));
+            Default(PresenceModel.CueLow, 0f);
+            Default(PresenceModel.CueHigh, 0f);
 
             // The mover of the head.
             var mark = prefab.GetComponentsInChildren<WirenookBoneTarget>(true).FirstOrDefault();
@@ -220,13 +262,13 @@ namespace Wirenook.AdventureTools.Editor
                     problems.Add(label + "the head is moved " + mover.Sources[0].SourceTransform.localPosition.y + " m, which a world can make a voice carry");
             }
 
-            // The spectre, on both kinds of platform.
+            // The spectre: its hue on Android and iOS is this prefab's to set, and only there.
             var standIn = prefab.GetComponentInChildren<WirenookAvatarRenderers>(true);
             if (standIn == null) problems.Add(label + "no stand-in for the avatar's renderers");
             else
             {
                 if (standIn.restHidden != options.RestHidden) problems.Add(label + "rests " + (standIn.restHidden ? "undrawn" : "drawn") + ", against its options");
-                if (!standIn.swapsAreForMobile) problems.Add(label + "its material swap would reach PC builds, and cost them their merged mesh");
+                if (!standIn.swapsAreForMobile) problems.Add(label + "what it animates on the mobile spectre's material would reach PC builds");
                 var mobile = AssetDatabase.LoadAssetAtPath<Material>(PresenceBuild.SpectreMobileMaterial);
                 if (mobile == null) problems.Add(label + "the spectre has no material for mobile");
                 else
@@ -236,11 +278,15 @@ namespace Wirenook.AdventureTools.Editor
                     if (mobile.mainTexture == null || mobile.mainTextureScale != Vector2.zero)
                         problems.Add(label + "the mobile spectre does not read one texel of the hue strip");
                 }
+            }
 
-                if (prefab.GetComponentInChildren<WirenookAvatarMaterials>(true) == null)
-                    problems.Add(label + "no stand-in for the avatar's materials; a PC build would draw no spectre");
-                if (Shader.Find("Wirenook/lilToon") == null || Shader.Find("Wirenook/lilToon").FindPropertyIndex(Presence.SpectralProperty) < 0)
-                    problems.Add(label + "Wirenook/lilToon has no " + Presence.SpectralProperty + " to draw a spectre with");
+            // The cues: a shape each, at rest shown to nobody.
+            foreach (var cue in PresenceModel.Cues)
+            {
+                var shape = prefab.GetComponentsInChildren<Transform>(true).FirstOrDefault(candidate => candidate.name == "Cue " + cue.Label);
+                if (shape == null) problems.Add(label + "no shape for the cue " + cue.Label);
+                else if (shape.localScale != Vector3.zero) problems.Add(label + "the cue " + cue.Label + " is shown as the avatar rests");
+                if (WirenookSounds.Get(cue.Sound) == null) problems.Add(label + "no sound " + cue.Sound + " for the cue " + cue.Label);
             }
 
             if (prefab.GetComponentsInChildren<VRCContactReceiver>(true).All(watch => watch.parameter != CircleNames.Seen(options.Circle)))
@@ -283,7 +329,6 @@ namespace Wirenook.AdventureTools.Editor
             var name = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath)?.name;
             var names = new SelectorNames(options.Selector.Prefix);
             var seen = CircleNames.Seen(options.Circle);
-            var spectre = AssetDatabase.LoadAssetAtPath<Material>(PresenceBuild.SpectreMobileMaterial);
             var reaches = new[] { Reach.Everyone, Reach.Backstage, Reach.Chosen };
             var viewers = new[] { Viewer.Self, Viewer.Member, Viewer.Marked, Viewer.Stranger, new Viewer(false, true, true) };
             var cases = 0;
@@ -312,32 +357,47 @@ namespace Wirenook.AdventureTools.Editor
                     }
 
                     foreach (var shown in reaches)
+                    foreach (var heard in reaches)
+                    foreach (var unseen in new[] { false, true })
                     {
-                        foreach (var heard in reaches)
+                        rig.Set(PresenceModel.ShownFew, PresenceModel.Few(shown));
+                        rig.Set(PresenceModel.ShownChosen, PresenceModel.WithChosen(shown));
+                        rig.Set(PresenceModel.HeardFew, PresenceModel.Few(heard));
+                        rig.Set(PresenceModel.HeardChosen, PresenceModel.WithChosen(heard));
+                        rig.Set(WirenookSignals.Unseen, unseen);
+                        rig.Set(WirenookSignature.Parameter, 0.25f);
+                        rig.Run(0.25f);
+                        cases++;
+
+                        var when = name + ", shown to " + shown + ", heard by " + heard + (unseen ? ", invisible" : "") + ", for " + viewer + ": ";
+                        // What presence itself says; the invisible switch's layer adds the switch to it.
+                        var drawn = rig.Float(WirenookSignals.Hidden) < 0.5f;
+                        if (drawn != PresenceModel.Drawn(shown, viewer)) problems.Add(when + (drawn ? "drawn" : "not drawn"));
+
+                        var level = rig.Float(WirenookSignals.Spectral);
+                        var wanted = PresenceModel.Spectral(shown, unseen, viewer) ? 1f
+                            : PresenceModel.Apparent(shown, heard, unseen, viewer) ? 0.5f
+                            : 0f;
+                        if (!Mathf.Approximately(level, wanted)) problems.Add(when + level + " of a spectre, and " + wanted + " was meant");
+
+                        var audible = rig.Float(WirenookSignals.Muted) < 0.5f;
+                        if (audible != PresenceModel.Audible(heard, viewer)) problems.Add(when + (audible ? "heard" : "not heard"));
+                        if (mover.IsActive == audible) problems.Add(when + "the head is " + (mover.IsActive ? "moved" : "left") + ", against what it says");
+                        if (viewer.Wearer && mover.IsActive) problems.Add(when + "the wearer's own head is moved");
+                    }
+
+                    // A cue: its shape stands for whoever is backstage and for nobody else.
+                    for (var cue = 0; cue <= PresenceModel.Cues.Count; cue++)
+                    {
+                        rig.Set(PresenceModel.CueLow, PresenceModel.CueBitLow(cue));
+                        rig.Set(PresenceModel.CueHigh, PresenceModel.CueBitHigh(cue));
+                        rig.Run(0.6f);
+                        for (var shape = 1; shape <= PresenceModel.Cues.Count; shape++)
                         {
-                            rig.Set(PresenceModel.ShownFew, PresenceModel.Few(shown));
-                            rig.Set(PresenceModel.ShownChosen, PresenceModel.WithChosen(shown));
-                            rig.Set(PresenceModel.HeardFew, PresenceModel.Few(heard));
-                            rig.Set(PresenceModel.HeardChosen, PresenceModel.WithChosen(heard));
-                            rig.Set(WirenookSignature.Parameter, 0.25f);
-                            rig.Run(0.25f);
-                            cases++;
-
-                            var when = name + ", shown to " + shown + ", heard by " + heard + ", for " + viewer + ": ";
-                            var drawn = rig.Float(WirenookSignals.Hidden) < 0.5f;
-                            if (drawn != PresenceModel.Drawn(shown, viewer)) problems.Add(when + (drawn ? "drawn" : "not drawn"));
-
-                            var spectral = rig.Float(WirenookSignals.Spectral) > 0.5f;
-                            if (spectral != PresenceModel.Spectral(shown, viewer)) problems.Add(when + (spectral ? "a spectre" : "no spectre"));
-                            if (spectral == rig.Resting) problems.Add(when + "the body wears " + (rig.Resting ? "its own material" : "the spectre's") + ", against what it says");
-                            if (spectral && rig.Body.sharedMaterial != spectre) problems.Add(when + "the spectre is drawn with " + rig.Body.sharedMaterial);
-                            if (spectral != rig.Property(Presence.SpectralProperty) > 0.5f)
-                                problems.Add(when + "the avatar's own shader is " + (spectral ? "not " : "") + "told to draw a spectre");
-
-                            var audible = rig.Float(WirenookSignals.Muted) < 0.5f;
-                            if (audible != PresenceModel.Audible(heard, viewer)) problems.Add(when + (audible ? "heard" : "not heard"));
-                            if (mover.IsActive == audible) problems.Add(when + "the head is " + (mover.IsActive ? "moved" : "left") + ", against what it says");
-                            if (viewer.Wearer && mover.IsActive) problems.Add(when + "the wearer's own head is moved");
+                            var up = rig.Named("Cue " + PresenceModel.Cues[shape - 1].Label).localScale.x > 0.5f;
+                            var meant = shape == cue && (viewer.Wearer || viewer.Backstage);
+                            if (up != meant)
+                                problems.Add(name + ", cue " + cue + ", for " + viewer + ": the shape of " + PresenceModel.Cues[shape - 1].Label + " is " + (up ? "up" : "not up"));
                         }
                     }
                 }

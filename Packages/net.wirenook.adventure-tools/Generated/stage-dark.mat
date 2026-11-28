@@ -7,8 +7,8 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: stage-dim
-  m_Shader: {fileID: 4800000, guid: 1d409faa5dd8511428c7bb05f69c495b, type: 3}
+  m_Name: stage-dark
+  m_Shader: {fileID: 4800000, guid: a420cd4ab83b8b84ca7385aca82dc43a, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -25,14 +25,9 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Bit: 64
-    - _Dim: 1
-    - _Own: 0
-    - _Rim: 0
+    - _Dark: 0
+    - _Depth: 0.93
+    - _Radius: 11.999999
     - _Spare: 128
-    - _SpareWhen: 3
-    - _Strength: 0.55
-    - _WirenookSignature: 0
-    m_Colors:
-    - _Colour: {r: 1, g: 1, b: 1, a: 1}
+    m_Colors: []
   m_BuildTextureStacks: []

@@ -84,6 +84,50 @@ namespace Wirenook.AdventureTools.Tests
         }
 
         [Test]
+        public void APauseStartsWhereAZoneEndsAndTakesInAHall()
+        {
+            Assert.AreEqual(PauseModel.SmallestRadius, PauseModel.Radius(0f), 1e-4f);
+            Assert.AreEqual(PauseModel.LargestRadius, PauseModel.Radius(1f), 1e-2f);
+            Assert.AreEqual(12f, PauseModel.Radius(PauseModel.RestingAmount), 1e-2f);
+            Assert.Greater(PauseModel.Radius(PauseModel.RestingAmount), ZoneModel.Radius(ZoneModel.RestingAmount) * 3f);
+            Assert.Greater(PauseModel.LargestRadius, ZoneModel.LargestRadius * 3f);
+            foreach (var radius in new[] { 3f, 5f, 12f, 30f, 64f })
+                Assert.AreEqual(radius, PauseModel.Radius(PauseModel.Amount(radius)), radius * 1e-3f);
+            var last = 0f;
+            for (var step = 0; step <= 20; step++)
+            {
+                var radius = PauseModel.Radius(step / 20f);
+                Assert.Greater(radius, last);
+                last = radius;
+            }
+        }
+
+        [Test]
+        public void ThreeAfflictionsAndACharacterIsOut()
+        {
+            Assert.AreEqual(3, AfflictionModel.Most);
+            var count = 0;
+            for (var touch = 1; touch <= 5; touch++)
+            {
+                count = AfflictionModel.Added(count);
+                Assert.AreEqual(touch < 3 ? touch : 3, count);
+                Assert.AreEqual(touch >= 3, AfflictionModel.Out(count));
+            }
+
+            for (var touch = 1; touch <= 5; touch++)
+            {
+                count = AfflictionModel.Taken(count);
+                Assert.AreEqual(touch < 3 ? 3 - touch : 0, count);
+                Assert.IsFalse(AfflictionModel.Out(count));
+            }
+
+            // Every count travels as two bits and comes back.
+            for (var held = 0; held <= AfflictionModel.Most; held++)
+                Assert.AreEqual(held, AfflictionModel.FromBits(AfflictionModel.Bit(held, 0), AfflictionModel.Bit(held, 1)));
+            Assert.Less(AfflictionModel.TouchSeconds, AfflictionModel.ClearSeconds);
+        }
+
+        [Test]
         public void TheDialAndTheRadiusUndoEachOther()
         {
             foreach (var radius in new[] { 1f, 1.5f, 3f, 8f, 16f })

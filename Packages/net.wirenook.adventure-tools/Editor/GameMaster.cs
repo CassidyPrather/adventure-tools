@@ -77,13 +77,23 @@ namespace Wirenook.AdventureTools.Editor
         public string Prefix = "GM";
 
         /// <summary>What the kit's folder in the menu is called.</summary>
-        public string MenuLabel = "Game Master";
+        public string MenuLabel = GameMaster.Role;
+
+        /// <summary>
+        /// Built for someone at a desk and not in a headset: things are
+        /// aimed with the head, set down from the menu and turned by a
+        /// dial there (<see cref="StageOptions.Desktop"/>,
+        /// <see cref="PointerOptions.FromHead"/>). Such a kit is a prefab
+        /// of its own for an avatar of its own; the kit for a headset
+        /// carries none of this.
+        /// </summary>
+        public bool Desktop;
 
         /// <summary>The feature's id (WirenookFeature.id): a kit for one module has its own.</summary>
         public string FeatureId = GameMasterBuild.FeatureId;
 
         /// <summary>What the feature is called in lists of what an avatar carries.</summary>
-        public string FeatureLabel = "Game master's kit";
+        public string FeatureLabel = GameMaster.Role + "'s kit";
 
         /// <summary>
         /// Ids of features this kit stands in for (WirenookReplaces): a
@@ -119,6 +129,13 @@ namespace Wirenook.AdventureTools.Editor
     /// </summary>
     public sealed class GameMaster
     {
+        /// <summary>
+        /// What whoever runs the game is called, wherever a menu or a list
+        /// says so. The one place it is written: the name has changed
+        /// before and may again.
+        /// </summary>
+        public const string Role = "Director";
+
         /// <summary>The object every platform's mesh is drawn by, directly under the root.</summary>
         public const string SolidName = "Stage Mesh";
 

@@ -141,6 +141,81 @@ namespace Wirenook.AdventureTools.Core
         }
     }
 
+    /// <summary>
+    /// How big a pause is, from the dial that sets it. A pause is for the
+    /// whole table and whoever is standing about it, so it starts where a
+    /// zone's dial ends and goes on to take in a hall.
+    /// </summary>
+    public static class PauseModel
+    {
+        /// <summary>Metres across half of the smallest and the largest.</summary>
+        public const float SmallestRadius = 3f;
+        public const float LargestRadius = 64f;
+
+        /// <summary>Where the dial rests: twelve metres.</summary>
+        public static readonly float RestingAmount = Amount(12f);
+
+        /// <summary>Seconds the notice stays on the screens of the people inside before it fades.</summary>
+        public const float NoticeSeconds = 6f;
+
+        /// <summary>Seconds it takes to fade.</summary>
+        public const float NoticeFadeSeconds = 1.2f;
+
+        /// <summary>How much of the light of everything outside is taken away for the people inside, 0 to 1.</summary>
+        public const float Darkness = 0.93f;
+
+        /// <summary>The radius a dial at <paramref name="amount"/> (0 to 1) gives; each step multiplies the size, as a zone's does.</summary>
+        public static float Radius(float amount)
+        {
+            if (amount < 0f) amount = 0f;
+            if (amount > 1f) amount = 1f;
+            return SmallestRadius * (float)Math.Pow(LargestRadius / SmallestRadius, amount);
+        }
+
+        /// <summary>The dial's amount for a radius: the inverse of <see cref="Radius"/>.</summary>
+        public static float Amount(float radius)
+        {
+            if (radius <= SmallestRadius) return 0f;
+            if (radius >= LargestRadius) return 1f;
+            return (float)(Math.Log(radius / SmallestRadius) / Math.Log(LargestRadius / SmallestRadius));
+        }
+    }
+
+    /// <summary>
+    /// The afflictions a character has taken, for a game in which three
+    /// put them out: a count from none to <see cref="Most"/>, and nothing
+    /// about what each one was. The tracker is worn by the character and
+    /// worked by whoever directs the game, by touch.
+    /// </summary>
+    public static class AfflictionModel
+    {
+        /// <summary>How many a character can take; with this many they are out.</summary>
+        public const int Most = 3;
+
+        /// <summary>Bits the count travels as.</summary>
+        public const int CountBits = 2;
+
+        /// <summary>Seconds a director's hand has to rest on the character to add one, or on the marks over their head to take one off.</summary>
+        public const float TouchSeconds = 0.8f;
+
+        /// <summary>Seconds it has to rest on the marks to take all of them off.</summary>
+        public const float ClearSeconds = 2.5f;
+
+        /// <summary>The count after a touch that adds: it stops at the most.</summary>
+        public static int Added(int count) => Math.Min(Most, Math.Max(0, count) + 1);
+
+        /// <summary>The count after a touch that takes one off: it stops at none.</summary>
+        public static int Taken(int count) => Math.Max(0, Math.Min(Most, count) - 1);
+
+        /// <summary>Whether a character with this many is out.</summary>
+        public static bool Out(int count) => count >= Most;
+
+        /// <summary>One of the bits a count travels as, counted from 0.</summary>
+        public static bool Bit(int count, int bit) => ((count >> bit) & 1) == 1;
+
+        public static int FromBits(bool bit0, bool bit1) => (bit0 ? 1 : 0) | (bit1 ? 2 : 0);
+    }
+
     /// <summary>One trait the skeleton key can send or feel, and the family it is shown with.</summary>
     public readonly struct KeyTrait
     {

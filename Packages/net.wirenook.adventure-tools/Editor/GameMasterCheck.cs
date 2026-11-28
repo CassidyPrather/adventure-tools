@@ -71,6 +71,9 @@ namespace Wirenook.AdventureTools.Editor
 
             Structure(prefab, text, problems);
             SettingDown(prefab, controller, things, text, problems);
+            Turning(prefab, controller, things, text, problems);
+            Pausing(prefab, controller, text, problems);
+            AtADesk(things, text, problems);
             Dice(prefab, controller, text, problems);
             Audiences(prefab, controller, things, text, problems);
             Key(prefab, controller, text, problems);
@@ -123,8 +126,11 @@ namespace Wirenook.AdventureTools.Editor
 
             if (raycasts != 1) problems.Add("The kit has " + raycasts + " raycasts; the pointer and the stage share one.");
             if (stations != 1) problems.Add("The kit has " + stations + " stations; the portal is one.");
-            if (counted != KeyModel.Traits.Count + 1)
-                problems.Add("The kit has " + counted + " contacts that count for rank; the key's " + KeyModel.Traits.Count + " senders and one receiver are all there should be.");
+            if (counted != KeyModel.Traits.Count + 2)
+                problems.Add("The kit has " + counted + " contacts that count for rank; the key's " + KeyModel.Traits.Count +
+                             " senders and one receiver, and the afflicting hand's one sender, are all there should be.");
+            if (prefab.GetComponentsInChildren<WirenookHandClaim>(true).Length > 0)
+                problems.Add("Something in the kit still takes a hand's pose for a button: setting down is done with a push now, not a fist.");
 
             foreach (var name in new[] { GameMaster.SolidName, GameMaster.EffectsName })
             {
@@ -136,11 +142,11 @@ namespace Wirenook.AdventureTools.Editor
             var effects = prefab.transform.Find(GameMaster.EffectsName);
             if (effects != null && effects.GetComponent<WirenookPcOnly>() == null)
                 problems.Add(GameMaster.EffectsName + " is drawn with shaders of this package's own and is not marked PC-only.");
-            foreach (var contact in contacts.Where(contact => !contact.localOnly))
-            {
-                if (contact.GetComponentInParent<WirenookPcOnly>(true) == null)
-                    problems.Add(contact.name + " counts for rank and is not under anything marked PC-only; Android and iOS allow eight contacts at Medium.");
-            }
+            // Android and iOS allow eight contacts at Medium, and the avatar has others: the kit keeps to the one a director cannot do without.
+            var everywhere = contacts.Where(contact => !contact.localOnly && contact.GetComponentInParent<WirenookPcOnly>(true) == null).ToList();
+            if (everywhere.Count > 1)
+                problems.Add(everywhere.Count + " contacts count for rank on Android and iOS (" + string.Join(", ", everywhere.Select(contact => contact.name)) +
+                             "); only the afflicting hand's sender should.");
 
             foreach (var mesh in meshes)
             {
@@ -174,8 +180,8 @@ namespace Wirenook.AdventureTools.Editor
         {
             var grid = new WorldGrid(512f);
             var allowed = grid.Resolution * Mathf.Sqrt(3f) * 1.05f + 512f * 4e-6f;
-            var synced = things.Select(thing => On(thing.name)).Append(StagePrefix + "/Aiming").ToList();
-            string aim = StagePrefix + "/Aim", now = StagePrefix + "/Now", set = StagePrefix + "/Set", clear = StagePrefix + "/Clear";
+            var synced = things.Select(thing => On(thing.name)).ToList();
+            string aim = StagePrefix + "/Aim", now = StagePrefix + "/Now", push = StagePrefix + "/Push", clear = StagePrefix + "/Clear";
 
             var zone = things.First(thing => !thing.atFeet);
             var feet = things.FirstOrDefault(thing => thing.atFeet);
@@ -245,33 +251,57 @@ namespace Wirenook.AdventureTools.Editor
                     return elapsed;
                 }
 
-                // Aiming: the wearer alone sees the thing and the mark, and everyone knows their hand is busy.
+                // Aiming: the wearer alone sees the thing, the mark, the button and the beam it is aimed with. It is nobody else's business.
+                const string beam = "Pointer/Hand/Grip/Ray/Beam";
+                float Beam(Client client) => client.Instance.transform.Find(beam).localScale.z;
+                wearer.Animator.SetBool(Prefix + "/Finger/Ray" + VRCRaycast.PARAM_HIT, true);
+                wearer.Animator.SetFloat(Prefix + "/Finger/Ray" + VRCRaycast.PARAM_RATIO, 0.2f);
+                // A fist is nothing now: a hand that happens to be one sets nothing down.
+                wearer.Animator.SetInteger("GestureRight", 1);
                 wearer.Animator.SetInteger(aim, zone.slot);
-                Run(0.5f);
-                if (!wearer.Animator.GetBool(StagePrefix + "/Aiming") || !viewer.Animator.GetBool(StagePrefix + "/Aiming"))
-                    problems.Add("Aiming did not raise the synced bit that says the pointing hand is a button.");
-                if (!Shown(wearer, "Mark") || !Shown(wearer, zone.name)) problems.Add("The wearer does not see the mark, or the thing, while aiming.");
-                if (!Hidden(viewer, "Mark") || !Hidden(viewer, zone.name)) problems.Add("A viewer sees the mark, or the thing, while the wearer is still aiming.");
+                Run(0.6f);
+                if (!Shown(wearer, "Mark") || !Shown(wearer, zone.name) || !Shown(wearer, "Button"))
+                    problems.Add("The wearer does not see the mark, the thing or the button while aiming.");
+                if (!Hidden(viewer, "Mark") || !Hidden(viewer, zone.name) || !Hidden(viewer, "Button"))
+                    problems.Add("A viewer sees the mark, the thing or the button while the wearer is still aiming.");
+                if (Beam(wearer) < 1f) problems.Add("The wearer has no beam to aim with.");
+                if (Beam(viewer) > 0.001f) problems.Add("A viewer is shown the beam the wearer aims with.");
+                Run(1f);
+                if (wearer.Animator.GetInteger(aim) != zone.slot || wearer.Animator.GetBool(On(zone.name)))
+                    problems.Add("A fist set the thing down; only the button should.");
+                wearer.Animator.SetInteger("GestureRight", 0);
 
                 var first = new Vector3(3.2f, 1.5f, -7.8f);
-                var gesture = "GestureRight";
-                var took = SetDown(zone, first, null, () => wearer.Animator.SetInteger(gesture, 1), () => wearer.Animator.SetInteger(gesture, 0));
+                var took = SetDown(zone, first, null, () => wearer.Animator.SetFloat(push, 0.9f), () => wearer.Animator.SetFloat(push, 0f));
                 Run(1f);
-                text.AppendLine("Set down with a fist: on show for everyone " + took.ToString("0.0") + " s after the click");
+                text.AppendLine("Set down with the button: on show for everyone " + took.ToString("0.0") + " s after the press");
                 if (took > ShownWithinSeconds) problems.Add("A thing took " + took.ToString("0.0") + " s to be on show; " + ShownWithinSeconds + " is the most it should.");
-                if (wearer.Animator.GetInteger(aim) != 0 || wearer.Animator.GetBool(StagePrefix + "/Aiming"))
-                    problems.Add("Setting a thing down did not end the aiming.");
+                if (wearer.Animator.GetInteger(aim) != 0) problems.Add("Setting a thing down did not end the aiming.");
+                if (Shown(wearer, "Button")) problems.Add("The button is still out after the thing was set down.");
                 if (!Shown(viewer, zone.name) || (viewer.Pose(zone.slot).position - first).magnitude > allowed)
                     problems.Add("A viewer who was there does not have " + zone.name + " where it was set down.");
                 if (Shown(wearer, "Mark")) problems.Add("The mark is still out after the thing was set down.");
 
-                // Again, somewhere else, with the menu's button: nobody may be shown it anywhere in between.
+                // A hand that is already in the button when the aiming begins presses nothing until it has been taken out.
                 var second = new Vector3(-120.4f, 36.7f, 88.9f);
+                wearer.Animator.SetFloat(push, 0.9f);
                 wearer.Animator.SetInteger(aim, zone.slot);
+                Run(1.2f);
+                if (wearer.Animator.GetInteger(aim) != zone.slot || !wearer.Animator.GetBool(On(zone.name)))
+                    problems.Add("A hand that was in the button before the aiming began set the thing down.");
+                // A graze is not a press either.
+                wearer.Animator.SetFloat(push, 0f);
                 Run(0.4f);
-                took = SetDown(zone, second, first, () => wearer.Animator.SetBool(set, true), () => wearer.Animator.SetBool(set, false));
+                wearer.Animator.SetFloat(push, 0.4f);
+                Run(0.6f);
+                if (wearer.Animator.GetInteger(aim) != zone.slot) problems.Add("A hand that only grazed the button set the thing down.");
+                wearer.Animator.SetFloat(push, 0f);
+                Run(0.2f);
+
+                // Again, somewhere else: nobody may be shown it anywhere in between.
+                took = SetDown(zone, second, first, () => wearer.Animator.SetFloat(push, 0.9f), () => wearer.Animator.SetFloat(push, 0f));
                 Run(1f);
-                text.AppendLine("Moved with the menu's button: on show again " + took.ToString("0.0") + " s after the click");
+                text.AppendLine("Moved with the button: on show again " + took.ToString("0.0") + " s after the press");
                 if (!Shown(viewer, zone.name) || (viewer.Pose(zone.slot).position - second).magnitude > allowed)
                     problems.Add("A viewer does not have " + zone.name + " where it was moved to.");
 
@@ -325,6 +355,203 @@ namespace Wirenook.AdventureTools.Editor
                 var left = things.Count(thing => viewer.Animator.GetBool(On(thing.name)) || !Hidden(viewer, thing.name));
                 text.AppendLine("Cleared: a viewer has " + left + " things left");
                 if (left > 0) problems.Add("After a clear, a viewer still has " + left + " things on show.");
+            }
+        }
+
+        /// <summary>
+        /// Which way a thing faces: the turn of the wrist turns the thing
+        /// being aimed twice as far, and the heading a thing is set down
+        /// with is the one every client turns it to.
+        /// </summary>
+        private static void Turning(GameObject prefab, AnimatorController controller,
+            List<(string name, int slot, bool atFeet)> things, StringBuilder text, List<string> problems)
+        {
+            var grid = new WorldGrid(512f);
+            string aim = StagePrefix + "/Aim", push = StagePrefix + "/Push";
+            var zone = things.First(thing => !thing.atFeet);
+            var synced = things.Select(thing => On(thing.name)).ToList();
+            using (var wearer = new Client(prefab, controller, BusPrefix, true, false))
+            using (var viewer = new Client(prefab, controller, BusPrefix, false, false))
+            {
+                wearer.AlsoSynced.AddRange(synced);
+                viewer.AlsoSynced.AddRange(synced);
+                var sinceSync = 0f;
+                void Run(float seconds)
+                {
+                    for (var elapsed = 0f; elapsed < seconds; elapsed += Step)
+                    {
+                        wearer.Advance(grid);
+                        sinceSync += Step;
+                        if (sinceSync >= NetworkSeconds)
+                        {
+                            sinceSync = 0f;
+                            viewer.Receive(wearer);
+                        }
+
+                        viewer.Ease(false);
+                        viewer.Advance(grid);
+                    }
+                }
+
+                // The wrist. What the hand reads is "up" as it lies across the hand, however long: only its direction counts.
+                var turn = wearer.Instance.transform.Find("Bus/World/Turn Base/Turn");
+                var resting = viewer.Instance.transform.Find("Bus/World/Turn Base/Turn");
+                wearer.Animator.SetInteger(aim, zone.slot);
+                var worst = 0f;
+                foreach (var degrees in new[] { 0f, 20f, 45f, 90f, 133f, 180f, -90f, -45f, -160f })
+                {
+                    foreach (var length in new[] { 0.45f, 0.2f })
+                    {
+                        var x = Mathf.Sin(degrees * Mathf.Deg2Rad) * length;
+                        var y = Mathf.Cos(degrees * Mathf.Deg2Rad) * length;
+                        wearer.Animator.SetFloat(StagePrefix + "/Roll_SenderLocalPositionX", x);
+                        wearer.Animator.SetFloat(StagePrefix + "/Roll_SenderLocalPositionY", y);
+                        Run(0.1f);
+                        worst = Mathf.Max(worst, Mathf.Abs(Mathf.DeltaAngle(turn.localEulerAngles.y, Stage.TurnFor(x, y))));
+                    }
+                }
+
+                if (worst > 2f) problems.Add("The turn of the wrist turns the thing being aimed up to " + worst.ToString("0.0") + " degrees off twice its own turn.");
+                if (Quaternion.Angle(resting.localRotation, Quaternion.identity) > 0.01f) problems.Add("A viewer's copy of the turn does not rest unturned.");
+                // Thumb up, either hand: the thing faces the wearer.
+                foreach (var side in new[] { 1f, -1f })
+                    if (Mathf.Abs(Mathf.DeltaAngle(Stage.TurnFor(side, 0f), 180f)) > 0.01f)
+                        problems.Add("A hand held thumb up should turn the thing to face its wearer.");
+
+                // The heading it is set down with, for everyone.
+                var heading = 123f;
+                wearer.Cursor = new Vector3(4f, 0f, 9f);
+                wearer.CursorYaw = heading;
+                wearer.Animator.SetFloat(push, 0.9f);
+                Run(0.2f);
+                wearer.Animator.SetFloat(push, 0f);
+                Run(ShownWithinSeconds + 1f);
+                var own = Mathf.Abs(Mathf.DeltaAngle(AnchorBusCheck.Yaw(wearer, zone.slot), heading));
+                var seen = Mathf.Abs(Mathf.DeltaAngle(AnchorBusCheck.Yaw(viewer, zone.slot), heading));
+                if (own > AnchorBusCheck.HeadingAllowed || seen > AnchorBusCheck.HeadingAllowed)
+                    problems.Add("A thing set down facing " + heading + " degrees faces " + own.ToString("0.0") + " off that for the wearer and " +
+                                 seen.ToString("0.0") + " for a viewer.");
+                text.AppendLine("Facing: the wrist's turn is doubled to within " + worst.ToString("0.0") + " degrees; a thing set down facing " + heading +
+                                " degrees is within " + own.ToString("0.0") + " for the wearer and " + seen.ToString("0.0") + " for a viewer");
+            }
+        }
+
+        /// <summary>
+        /// The pause: its dial runs over its own, larger scale; its dark
+        /// comes on with it and stays; its notice comes up, and has gone
+        /// again a few seconds later without the pause ending.
+        /// </summary>
+        private static void Pausing(GameObject prefab, AnimatorController controller, StringBuilder text, List<string> problems)
+        {
+            var grid = new WorldGrid(512f);
+            var plan = new StagePlan();
+            foreach (var tool in GameMasterBuild.Kit()) tool.Things(plan);
+            var slot = plan.Things.ToList().FindIndex(thing => thing.name == PauseTool.ThingName) + 1;
+            using (var viewer = new Client(prefab, controller, BusPrefix, false, false))
+            {
+                var effects = viewer.Instance.transform.Find(GameMaster.EffectsName).GetComponent<SkinnedMeshRenderer>();
+                float Property(string name)
+                {
+                    var block = new MaterialPropertyBlock();
+                    effects.GetPropertyBlock(block);
+                    return block.HasFloat(name) ? block.GetFloat(name) : 0f;
+                }
+
+                void Run(float seconds)
+                {
+                    for (var elapsed = 0f; elapsed < seconds; elapsed += Step) viewer.Advance(grid);
+                }
+
+                var value = BusPrefix + "/" + slot + "/Value";
+                foreach (var (amount, metres) in new[] { (0f, PauseModel.SmallestRadius), (PauseModel.RestingAmount, 12f), (1f, PauseModel.LargestRadius) })
+                {
+                    viewer.Animator.SetFloat(value, amount);
+                    Run(0.1f);
+                    // Its own scale: the pause is not on show yet, and what holds it rests at nothing.
+                    var size = viewer.Instance.transform.Find("Stage/" + PauseTool.ThingName + "/Size").localScale.x;
+                    if (Mathf.Abs(size - metres) > metres * 0.01f)
+                        problems.Add("A pause with its dial at " + amount.ToString("0.00") + " is " + size.ToString("0.0") + " m in radius; it should be " + metres + ".");
+                }
+
+                viewer.Animator.SetFloat(value, PauseModel.RestingAmount);
+                viewer.Animator.SetBool(Placed(slot), true);
+                viewer.Animator.SetBool(On(PauseTool.ThingName), true);
+                Run(1f);
+                var dark = Property("_Dark");
+                var told = Property("_Show");
+                var radius = Property("_Radius");
+                Run(PauseModel.NoticeSeconds + PauseModel.NoticeFadeSeconds + 0.5f);
+                var later = Property("_Show");
+                var still = Property("_Dark");
+                Run(5f);
+                if (dark < 0.99f || still < 0.99f) problems.Add("The dark of a pause is at " + dark.ToString("0.00") + " a second in and " + still.ToString("0.00") + " later; it should come on and stay.");
+                if (Mathf.Abs(radius - 12f) > 0.2f) problems.Add("The shaders are told a pause of 12 m is " + radius.ToString("0.0") + " m.");
+                if (told < 0.99f) problems.Add("The notice of a pause is not up a second after it begins.");
+                if (later > 0.01f || Property("_Show") > 0.01f) problems.Add("The notice of a pause is still up " + (PauseModel.NoticeSeconds + PauseModel.NoticeFadeSeconds + 0.5f) + " s after it began.");
+                viewer.Animator.SetBool(On(PauseTool.ThingName), false);
+                Run(1f);
+                if (Property("_Dark") > 0.01f) problems.Add("The dark of a pause outlasts the pause.");
+                text.AppendLine("Pause: " + PauseModel.SmallestRadius + " to " + PauseModel.LargestRadius + " m, resting at 12; the dark stays for as long as it lasts and the notice has gone after " +
+                                (PauseModel.NoticeSeconds + PauseModel.NoticeFadeSeconds) + " s");
+            }
+        }
+
+        /// <summary>
+        /// The kit built for a desk: no button and no reading of a wrist;
+        /// the menu sets down and a dial turns.
+        /// </summary>
+        private static void AtADesk(List<(string name, int slot, bool atFeet)> things, StringBuilder text, List<string> problems)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(GameMasterBuild.DeskPrefab);
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(GameMasterBuild.DeskController);
+            if (prefab == null || controller == null)
+            {
+                problems.Add("Missing " + GameMasterBuild.DeskPrefab + " or its controller.");
+                return;
+            }
+
+            if (prefab.transform.Find("Stage/Button") != null || prefab.GetComponentsInChildren<VRCContactReceiver>(true).Any(receiver => receiver.name == "Roll Receiver"))
+                problems.Add("The kit for a desk carries the button or the wrist's receiver, which need hands.");
+            if (prefab.GetComponentsInChildren<WirenookHandGrip>(true).Any(grip => grip.transform.parent != null && grip.transform.parent.name == "Hand" &&
+                                                                                 grip.transform.parent.parent != null && grip.transform.parent.parent.name == "Pointer"))
+                problems.Add("The kit for a desk still fits its ray to a hand.");
+            var items = prefab.GetComponentsInChildren<ModularAvatarMenuItem>(true);
+            if (!items.Any(item => item.Control.parameter != null && item.Control.parameter.name == StagePrefix + "/Set") ||
+                !items.Any(item => item.Control.subParameters != null && item.Control.subParameters.Any(sub => sub.name == StagePrefix + "/Dial")))
+                problems.Add("The kit for a desk has no \"Set down\" or no dial to turn with in its menu.");
+            var headset = AssetDatabase.LoadAssetAtPath<GameObject>(GameMasterBuild.KitPrefab);
+            if (headset.GetComponentsInChildren<ModularAvatarMenuItem>(true).Any(item => item.Control.parameter != null && item.Control.parameter.name == StagePrefix + "/Set"))
+                problems.Add("The kit for a headset still has \"Set down\" in its menu.");
+
+            var grid = new WorldGrid(512f);
+            var zone = things.First(thing => !thing.atFeet);
+            string aim = StagePrefix + "/Aim", set = StagePrefix + "/Set", dial = StagePrefix + "/Dial";
+            using (var wearer = new Client(prefab, controller, BusPrefix, true, false))
+            {
+                void Run(float seconds)
+                {
+                    for (var elapsed = 0f; elapsed < seconds; elapsed += Step) wearer.Advance(grid);
+                }
+
+                var turn = wearer.Instance.transform.Find("Bus/World/Turn Base/Turn");
+                wearer.Animator.SetInteger(aim, zone.slot);
+                wearer.Animator.SetFloat(dial, 0f);
+                Run(0.5f);
+                var rest = turn.localEulerAngles.y;
+                wearer.Animator.SetFloat(dial, 0.25f);
+                Run(0.2f);
+                var quarter = turn.localEulerAngles.y;
+                if (Mathf.Abs(Mathf.DeltaAngle(rest, 180f)) > 0.5f || Mathf.Abs(Mathf.DeltaAngle(quarter, 270f)) > 0.5f)
+                    problems.Add("At a desk the dial should turn the thing from facing its wearer once round; it gives " + rest.ToString("0") + " and " + quarter.ToString("0") + " degrees.");
+
+                wearer.Cursor = new Vector3(-6f, 0f, 2f);
+                wearer.Animator.SetBool(set, true);
+                Run(0.2f);
+                wearer.Animator.SetBool(set, false);
+                Run(ShownWithinSeconds + 1f);
+                if (!wearer.Animator.GetBool(On(zone.name)) || (wearer.Pose(zone.slot).position - wearer.Cursor).magnitude > 0.05f)
+                    problems.Add("At a desk, \"Set down\" in the menu did not set the thing down.");
+                text.AppendLine("At a desk: aimed with the head, set down from the menu, turned by a dial");
             }
         }
 

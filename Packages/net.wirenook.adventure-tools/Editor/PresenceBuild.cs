@@ -57,6 +57,11 @@ namespace Wirenook.AdventureTools.Editor
         /// <summary>The layer that stops the avatar being drawn; checks look for it.</summary>
         public const string UnseenLayer = "Unseen";
 
+        public const string NotDrawnState = "Not drawn";
+        public const string DrawnState = "Drawn";
+        public const string SpectreState = "Drawn as a spectre";
+        public const string ApparitionState = "Drawn as an apparition";
+
         /// <summary>Seconds an avatar stays undrawn after it loads, on every client.</summary>
         public const float LoadingSeconds = 0.1f;
 
@@ -86,8 +91,8 @@ namespace Wirenook.AdventureTools.Editor
             Circle.Prepare();
             Materials();
             Unseen();
-            PresenceFeature(PresencePrefab, PresenceController, Generated + "/presence-reticle.asset", Plain());
-            PresenceFeature(GhostPrefab, GhostController, Generated + "/presence-ghost-reticle.asset", Ghost());
+            PresenceFeature(PresencePrefab, PresenceController, Generated + "/presence-reticle.asset", Generated + "/presence-cues.asset", Plain());
+            PresenceFeature(GhostPrefab, GhostController, Generated + "/presence-ghost-reticle.asset", Generated + "/presence-ghost-cues.asset", Ghost());
             AssetDatabase.SaveAssets();
             Debug.Log("[adventure-tools] Rebuilt the invisible switch and presence.");
         }
@@ -138,11 +143,32 @@ namespace Wirenook.AdventureTools.Editor
         }
 
         /// <summary>
-        /// The invisible switch. One layer, which every avatar carries:
-        /// nothing is drawn on a client where the wearer has switched
-        /// themself invisible (their own excepted, so they still see their
-        /// hands) or where a feature that decides viewer by viewer says so
-        /// (<see cref="WirenookSignals.Hidden"/>).
+        /// The invisible switch. One layer, which every avatar carries, and
+        /// the one place that says how the wearer's figure is drawn on a
+        /// client:
+        ///
+        ///   not at all    where the wearer has switched themself invisible
+        ///                 (their own client excepted, and those of the
+        ///                 people backstage with them, who are never hidden
+        ///                 from), or where a feature that decides viewer by
+        ///                 viewer says so (<see cref="WirenookSignals.Hidden"/>);
+        ///   as a spectre  on the wearer's own client while the switch is
+        ///                 on, which is how they know it is, and wherever a
+        ///                 feature raises <see cref="WirenookSignals.Spectral"/>
+        ///                 all the way;
+        ///   an apparition where a feature raises it half way;
+        ///   as it is      otherwise.
+        ///
+        /// Each clip says which, in <see cref="WirenookSignals.Drawn"/>,
+        /// switches the stand-in for the avatar's renderers on or off, and
+        /// sets the property the avatar's own shader draws spectres by. The
+        /// build turns the switch into materials once the optimiser has
+        /// run (<see cref="WirenookRenderers.StayOn"/>): no renderer of a
+        /// built avatar is ever switched off, because VRChat stops the
+        /// animator of an avatar that has none in view, and it could then
+        /// never switch them on again. On Android and iOS, where no shader
+        /// has such a property, a spectre is a material in every slot as
+        /// well, and an apparition is drawn as the figure is.
         ///
         /// It starts undrawn and stays so for a moment
         /// (<see cref="LoadingSeconds"/>) whatever the parameters say, so
@@ -152,41 +178,54 @@ namespace Wirenook.AdventureTools.Editor
         /// </summary>
         private static void Unseen()
         {
+            var mobile = AssetDatabase.LoadAssetAtPath<Material>(SpectreMobileMaterial);
             FeaturePrefab.Edit(UnseenPrefab, root =>
             {
                 var standIn = FeaturePrefab.AvatarRenderers(root);
+                standIn.spectre = mobile;
                 var path = FeaturePrefab.PathTo(root, standIn.transform);
+                var materials = FeaturePrefab.AvatarMaterials(root);
 
                 var fx = ControllerBuilder.Rebuild(UnseenController);
-                fx.Bool(WirenookSignals.Unseen).Float(WirenookSignals.Hidden);
-                fx.Declare(Presence.NotDrawnHere);
-                AnimationClip Body(bool drawn) => fx.Clip(drawn ? "drawn" : "not drawn",
-                    clip => clip.Constant(path, typeof(SkinnedMeshRenderer), "m_Enabled", drawn ? 1f : 0f));
+                fx.Bool(WirenookSignals.Unseen).Float(WirenookSignals.Hidden).Float(WirenookSignals.Spectral).Float(WirenookSignals.Drawn);
+                fx.Declare(Presence.NotDrawnHere).Declare(Presence.SpectralHere).Declare(Presence.ApparentHere);
+                AnimationClip Body(string name, int drawn, float light, float seconds = 1f / 60f) => fx.Clip(name, clip => clip
+                    .Constant(path, typeof(SkinnedMeshRenderer), "m_Enabled", drawn > 0 ? 1f : 0f, seconds)
+                    .Material<SkinnedMeshRenderer>(materials, Presence.SpectralProperty, AnimationCurve.Constant(0f, seconds, light))
+                    .Parameter(WirenookSignals.Drawn, AnimationCurve.Constant(0f, seconds, drawn)));
 
                 var layer = fx.Layer(UnseenLayer);
-                var loading = layer.State("Loading", fx.Clip("not drawn yet",
-                    clip => clip.Constant(path, typeof(SkinnedMeshRenderer), "m_Enabled", 0f, LoadingSeconds)));
-                var gone = layer.State("Not drawn", Body(false));
-                var here = layer.State("Drawn", Body(true));
-                loading.To(gone).AfterTime(1f);
-                gone.To(here).For(Presence.DrawnHere);
-                here.To(gone).For(Presence.NotDrawnHere);
+                var loading = layer.State("Loading", Body("not drawn yet", 0, 0f, LoadingSeconds));
+                var states = new[]
+                {
+                    (state: layer.State(NotDrawnState, Body("not drawn", 0, 0f)), audience: Presence.NotDrawnHere),
+                    (state: layer.State(DrawnState, Body("drawn", 1, 0f)),
+                        audience: Presence.DrawnHere.And(Presence.SpectralHere.Not()).And(Presence.ApparentHere.Not())),
+                    (state: layer.State(SpectreState, Body("drawn as a spectre", 2, 1f)), audience: Presence.DrawnHere.And(Presence.SpectralHere)),
+                    (state: layer.State(ApparitionState, Body("drawn as an apparition", 3, PresenceModel.ApparitionLight)),
+                        audience: Presence.DrawnHere.And(Presence.SpectralHere.Not()).And(Presence.ApparentHere)),
+                };
+                loading.To(states[0].state).AfterTime(1f);
+                foreach (var from in states)
+                foreach (var to in states)
+                    if (from.state != to.state)
+                        from.state.To(to.state).For(to.audience);
                 fx.Save();
 
                 FeaturePrefab.Merge(root, fx.Controller);
-                FeaturePrefab.Parameters(root, FeaturePrefab.SyncedBool(WirenookSignals.Unseen), Own(WirenookSignals.Hidden));
+                FeaturePrefab.Parameters(root, FeaturePrefab.SyncedBool(WirenookSignals.Unseen), Own(WirenookSignals.Hidden),
+                    Own(WirenookSignals.Spectral), Own(WirenookSignals.Drawn));
                 FeaturePrefab.InstallMenu(root);
                 FeaturePrefab.MenuToggle(root, UnseenLabel, UnseenIcon, WirenookSignals.Unseen);
                 FeaturePrefab.Describe(root, UnseenFeature, "Invisible switch", UnseenIcon, tag: "");
             });
         }
 
-        private static void PresenceFeature(string prefabPath, string controllerPath, string reticlePath, PresenceOptions options)
+        private static void PresenceFeature(string prefabPath, string controllerPath, string reticlePath, string cuesPath, PresenceOptions options)
         {
-            var mobile = AssetDatabase.LoadAssetAtPath<Material>(SpectreMobileMaterial);
             FeaturePrefab.Edit(prefabPath, root =>
             {
-                var presence = Presence.Configure(root, options, reticlePath, mobile);
+                var presence = Presence.Configure(root, options, reticlePath, cuesPath);
                 var fx = ControllerBuilder.Rebuild(controllerPath);
                 presence.AddLayers(fx);
                 fx.Save();
