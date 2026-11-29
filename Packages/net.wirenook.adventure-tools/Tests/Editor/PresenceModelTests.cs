@@ -28,13 +28,13 @@ namespace Wirenook.AdventureTools.Tests
         public void TheWearerAndTheBackstageAlwaysSeeAndHearATragedian()
         {
             foreach (var preset in PresenceModel.Presets)
-            foreach (var unseen in new[] { false, true })
-            foreach (var viewer in new[] { Viewer.Self, Watching, NotWatching, new Viewer(false, true, true) })
-            {
-                var settings = Tragedian(preset.Label, unseen: unseen);
-                Assert.IsTrue(PresenceModel.Seen(settings, viewer), settings + ": " + viewer + " sees");
-                Assert.IsTrue(PresenceModel.Audible(settings, viewer), settings + ": " + viewer + " hears");
-            }
+                foreach (var unseen in new[] { false, true })
+                    foreach (var viewer in new[] { Viewer.Self, Watching, NotWatching, new Viewer(false, true, true) })
+                    {
+                        var settings = Tragedian(preset.Label, unseen: unseen);
+                        Assert.IsTrue(PresenceModel.Seen(settings, viewer), settings + ": " + viewer + " sees");
+                        Assert.IsTrue(PresenceModel.Audible(settings, viewer), settings + ": " + viewer + " hears");
+                    }
         }
 
         [Test]
@@ -105,13 +105,13 @@ namespace Wirenook.AdventureTools.Tests
         public void ASpectreIsOnlyEverSeenByThoseWhoSeeTheWearer()
         {
             foreach (var role in new[] { PresenceRole.Tragedian, PresenceRole.Audience })
-            foreach (var shown in PresenceModel.Reaches(role))
-            foreach (var viewer in Viewer.All())
-            {
-                var settings = new PresenceSettings(role, shown, Reach.Everyone);
-                if (PresenceModel.SpectralLevel(settings, viewer) > 0f)
-                    Assert.IsTrue(PresenceModel.Drawn(settings, viewer), settings + ", " + viewer);
-            }
+                foreach (var shown in PresenceModel.Reaches(role))
+                    foreach (var viewer in Viewer.All())
+                    {
+                        var settings = new PresenceSettings(role, shown, Reach.Everyone);
+                        if (PresenceModel.SpectralLevel(settings, viewer) > 0f)
+                            Assert.IsTrue(PresenceModel.Drawn(settings, viewer), settings + ", " + viewer);
+                    }
         }
 
         [Test]
@@ -134,27 +134,27 @@ namespace Wirenook.AdventureTools.Tests
         public void TheBeaconsSayWhatTheRuleDecides()
         {
             foreach (var role in new[] { PresenceRole.Tragedian, PresenceRole.Audience })
-            foreach (var shown in PresenceModel.Reaches(role))
-            foreach (var heard in PresenceModel.Reaches(role))
-            foreach (var toAudience in new[] { false, true })
-            foreach (var unseen in new[] { false, true })
-            foreach (var sees in new[] { false, true })
-            {
-                var settings = new PresenceSettings(role, shown, heard, toAudience, unseen);
-                var who = PresenceModel.WhoLevel(settings, sees);
-                var heardLevel = PresenceModel.HeardLevel(settings);
-                Assert.That(who, Is.InRange(1, PresenceModel.WhoLevels));
-                Assert.That(heardLevel, Is.InRange(1, PresenceModel.HeardLevels));
-                foreach (var observer in new[] { PresenceRole.Tragedian, PresenceRole.Audience })
-                foreach (var watching in new[] { false, true })
-                {
-                    var watches = observer == PresenceRole.Tragedian && watching;
-                    Assert.AreEqual(PresenceModel.Truly(viewer => PresenceModel.Seen(settings, viewer), observer, watches),
-                        PresenceModel.SeesYou(observer, watches, who), settings + ", the eye of " + observer);
-                    Assert.AreEqual(PresenceModel.Truly(viewer => PresenceModel.Audible(settings, viewer), observer, watches),
-                        PresenceModel.HearsYou(observer, watches, heardLevel), settings + ", the ear of " + observer);
-                }
-            }
+                foreach (var shown in PresenceModel.Reaches(role))
+                    foreach (var heard in PresenceModel.Reaches(role))
+                        foreach (var toAudience in new[] { false, true })
+                            foreach (var unseen in new[] { false, true })
+                                foreach (var sees in new[] { false, true })
+                                {
+                                    var settings = new PresenceSettings(role, shown, heard, toAudience, unseen);
+                                    var who = PresenceModel.WhoLevel(settings, sees);
+                                    var heardLevel = PresenceModel.HeardLevel(settings);
+                                    Assert.That(who, Is.InRange(1, PresenceModel.WhoLevels));
+                                    Assert.That(heardLevel, Is.InRange(1, PresenceModel.HeardLevels));
+                                    foreach (var observer in new[] { PresenceRole.Tragedian, PresenceRole.Audience })
+                                        foreach (var watching in new[] { false, true })
+                                        {
+                                            var watches = observer == PresenceRole.Tragedian && watching;
+                                            Assert.AreEqual(PresenceModel.Truly(viewer => PresenceModel.Seen(settings, viewer), observer, watches),
+                                                PresenceModel.SeesYou(observer, watches, who), settings + ", the eye of " + observer);
+                                            Assert.AreEqual(PresenceModel.Truly(viewer => PresenceModel.Audible(settings, viewer), observer, watches),
+                                                PresenceModel.HearsYou(observer, watches, heardLevel), settings + ", the ear of " + observer);
+                                        }
+                                }
         }
 
         [Test]
