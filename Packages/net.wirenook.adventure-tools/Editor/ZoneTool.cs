@@ -187,6 +187,15 @@ namespace Wirenook.AdventureTools.Editor
         /// <summary>Metres above the eye-level point that the sign for those outside stands: over the turning sign.</summary>
         public const float BillboardHeight = SignHeight + 0.9f - EyeLevel;
 
+        /// <summary>
+        /// The stencil bit the dark leaves on every pixel it darkens, so that
+        /// the effect blocker leaves them be (<see cref="BlockerTool.Spared"/>).
+        /// </summary>
+        public const int DarkStencil = 0x08;
+
+        /// <summary>The card's width in metres on the screens of the people inside, at 1.6 m from the eyes.</summary>
+        public const float CardWidth = 0.75f;
+
         /// <summary>The sign's width in metres up close, and how much wider it is for each metre further off, so it reads across a room.</summary>
         public const float BillboardWidth = 2.4f;
         public const float BillboardGrowth = 0.12f;
@@ -201,8 +210,22 @@ namespace Wirenook.AdventureTools.Editor
         public const float SpotHeight = 7f;
         public const float SpotAngle = 120f;
 
+        /// <summary>Metres above the ground the band round the edge runs between: about a waist, where it is in view from inside and out.</summary>
+        public const float EdgeBottom = 0.95f;
+        public const float EdgeTop = 1.1f;
+
+        /// <summary>How many dashes the band is cut into, so it reads as a line drawn round the table and not a wall.</summary>
+        public const int EdgeDashes = 24;
+
+        /// <summary>The sounds' boost, in decibels: VRChat's most for an avatar, since everyone in the ring is to hear them.</summary>
+        public const float SoundGain = 10f;
+
+        /// <summary>Metres from the middle that the sounds are heard at their full loudness.</summary>
+        public const float SoundNear = 8f;
+
         private Transform _bone;
         private Transform _size;
+        private Transform _edge;
         private Transform _sign;
         private Light _light;
 
@@ -216,9 +239,17 @@ namespace Wirenook.AdventureTools.Editor
             _bone = kit.Stage.Hold(ThingName, kit.Stage[ThingName]);
             _size = GameMasterBuild.Bone(_bone.gameObject, "Size", Vector3.zero);
             _sign = GameMasterBuild.Bone(_bone.gameObject, "Sign", new Vector3(0f, SignHeight, 0f));
+            // Scaled to the radius across and not up, so the band keeps its height.
+            _edge = GameMasterBuild.Bone(_bone.gameObject, "Edge", Vector3.zero);
 
             kit.Solid.On(_size).Colour("glow-cyan").Bend(0.975f, 1f, 0f, 0.02f, 0f, 360f, 48)
                 .Colour("white").Bend(0.93f, 0.942f, 0f, 0.012f, 0f, 360f, 48);
+            // A dashed band round the edge at waist height: where the pause
+            // ends, plain to everyone on either side of it and on every
+            // platform, without looking down.
+            var edge = kit.Solid.On(_edge).Colour("glow-cyan");
+            for (var dash = 0; dash < EdgeDashes; dash++)
+                edge.Bend(0.996f, 1f, EdgeBottom, EdgeTop, dash * 360f / EdgeDashes, 360f / EdgeDashes * 0.6f, 2);
             kit.Solid.On(_sign).Colour("glow-cyan")
                 .Box(new Vector3(-0.11f, 0f, 0f), new Vector3(0.12f, 0.42f, 0.07f))
                 .Box(new Vector3(0.11f, 0f, 0f), new Vector3(0.12f, 0.42f, 0.07f));
@@ -231,7 +262,10 @@ namespace Wirenook.AdventureTools.Editor
                 .Corners(new Vector3(0f, EyeLevel, 0f), Vector3.down);
 
             // Heard from the spot itself, and from further off than a cue: it is for the whole table.
-            WirenookSounds.Source(_bone.gameObject, shared: false).GetComponent<VRC.SDK3.Avatars.Components.VRCSpatialAudioSource>().Far = Heard;
+            var spatial = WirenookSounds.Source(_bone.gameObject, shared: false).GetComponent<VRC.SDK3.Avatars.Components.VRCSpatialAudioSource>();
+            spatial.Far = Heard;
+            spatial.Near = SoundNear;
+            spatial.Gain = SoundGain;
 
             var lamp = _bone.Find("Spotlight");
             if (Spotlight)
@@ -260,8 +294,14 @@ namespace Wirenook.AdventureTools.Editor
             var fx = kit.Fx;
             var thing = kit.Stage[ThingName];
             var effects = GameMaster.EffectsName;
+            var edgePath = kit.Path(_edge);
             GameMasterBuild.Sized(fx, "Pause Size", kit.Path(_size), thing.Value, PauseModel.Radius, PauseModel.RestingAmount, (clip, radius) =>
-                clip.Material<SkinnedMeshRenderer>(effects, "_Radius", radius));
+            {
+                clip.Material<SkinnedMeshRenderer>(effects, "_Radius", radius);
+                clip.Curve(edgePath, typeof(Transform), "m_LocalScale.x", radius)
+                    .Curve(edgePath, typeof(Transform), "m_LocalScale.y", AnimationCurve.Constant(0f, 1f, 1f))
+                    .Curve(edgePath, typeof(Transform), "m_LocalScale.z", radius);
+            });
 
             var signPath = kit.Path(_sign);
             var lightPath = _light != null ? kit.Path(_light.transform) : null;

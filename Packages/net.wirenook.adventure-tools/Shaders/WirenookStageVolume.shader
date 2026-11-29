@@ -38,8 +38,10 @@ Shader "Wirenook/Stage Volume"
     {
         Tags
         {
-            // After everything solid and the sky, before most things that are see-through.
-            "Queue" = "Transparent-100"
+            // Straight after everything solid and the sky, before anything
+            // see-through, and before the effect blocker takes its copy of
+            // the screen (2510), so that the blocker does not cover zones.
+            "Queue" = "Transparent-499"
             "RenderType" = "Transparent"
             "IgnoreProjector" = "True"
             "DisableBatching" = "True"

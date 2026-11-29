@@ -78,6 +78,7 @@ namespace Wirenook.AdventureTools.Editor
             Dice(prefab, controller, text, problems);
             Audiences(prefab, controller, things, text, problems);
             Key(prefab, controller, text, problems);
+            ButtonAndPortal(prefab, controller, text, problems);
             return text + (problems.Count == 0 ? "ok" : "FAILED\n  " + string.Join("\n  ", problems.Distinct()));
         }
 
@@ -530,6 +531,20 @@ namespace Wirenook.AdventureTools.Editor
                 var queues = cover.sharedMaterials.Select(material => material.renderQueue).ToArray();
                 if (!queues.SequenceEqual(new[] { BlockerTool.GrabQueue, BlockerTool.CoverQueue }))
                     problems.Add("The effect blocker's materials are at render queues " + string.Join(", ", queues) + "; they should be " + BlockerTool.GrabQueue + " and " + BlockerTool.CoverQueue + ".");
+                // The wearer's own client bounds the mesh by its vertices: they have to reach every eye covered.
+                var restingReach = reach.localScale;
+                reach.localScale = Vector3.one;
+                var baked = new Mesh();
+                cover.BakeMesh(baked, true);
+                var extent = baked.bounds.extents;
+                UnityEngine.Object.DestroyImmediate(baked);
+                reach.localScale = restingReach;
+                if (Mathf.Min(extent.x, extent.y, extent.z) < BlockerTool.Radius)
+                    problems.Add("The effect blocker's vertices reach " + extent.ToString("0.0") + " m; the wearer's own client, which bounds the mesh by them, would not draw it.");
+                // Zones and the pause's dark are drawn into the copy or kept out from under the cover.
+                var tint = AssetDatabase.LoadAssetAtPath<Material>(GameMasterBuild.TintMaterial);
+                if (tint != null && tint.renderQueue >= BlockerTool.GrabQueue)
+                    problems.Add("The zones are drawn at render queue " + tint.renderQueue + ", after the effect blocker takes its copy; it would cover them.");
 
                 float Fade()
                 {
@@ -840,6 +855,40 @@ namespace Wirenook.AdventureTools.Editor
             text.AppendLine("Audiences: " + cases + " cases of who is shown what, for the wearer, someone backstage and a stranger");
         }
 
+        /// <summary>
+        /// The button floats over the wrist of the pointing hand, and the
+        /// portal lets go of its traveller every few seconds.
+        /// </summary>
+        private static void ButtonAndPortal(GameObject prefab, AnimatorController controller, StringBuilder text, List<string> problems)
+        {
+            var button = prefab.transform.Find("Stage/Button");
+            var ray = prefab.GetComponentsInChildren<VRC.SDK3.Dynamics.Contact.Components.VRCContactReceiver>(true).FirstOrDefault(receiver => receiver.name == "Roll Receiver");
+            var follow = button != null ? button.GetComponent<VRC.SDK3.Dynamics.Constraint.Components.VRCPositionConstraint>() : null;
+            var wrist = ray != null ? ray.transform.parent.parent.parent : null;
+            if (follow == null || follow.Sources.Count != 1 || wrist == null || follow.Sources[0].SourceTransform != wrist)
+                problems.Add("The button does not follow the wrist of the pointing hand.");
+            else if (button.Find("Face") == null || button.Find("Face/Press") == null)
+                problems.Add("The button has no face over the wrist to press.");
+
+            var station = prefab.GetComponentsInChildren<VRCStation>(true).FirstOrDefault();
+            var layer = controller.layers.FirstOrDefault(candidate => candidate.name == "Portal Eject");
+            var clip = layer?.stateMachine.defaultState?.motion as AnimationClip;
+            var binding = clip == null || station == null ? null
+                : AnimationUtility.GetCurveBindings(clip).Where(candidate => candidate.propertyName == "m_IsActive" && candidate.path.EndsWith(station.name, StringComparison.Ordinal))
+                    .Select(candidate => (EditorCurveBinding?)candidate).FirstOrDefault();
+            if (binding == null || !clip.isLooping || clip.length > PortalTool.EjectSeconds + 0.01f)
+            {
+                problems.Add("The portal never lets go of its traveller: no looping clip switches its station off.");
+            }
+            else
+            {
+                var curve = AnimationUtility.GetEditorCurve(clip, binding.Value);
+                var off = Enumerable.Range(0, 200).Select(step => step * clip.length / 200f).Count(time => curve.Evaluate(time) < 0.5f) / 200f * clip.length;
+                if (off < 0.1f || off > 0.5f) problems.Add("The portal's station is off for " + off.ToString("0.00") + " s of every " + clip.length + "; it should be a moment.");
+                text.AppendLine("Button: follows the pointing hand's wrist. Portal: lets go every " + clip.length + " s, the station off for " + off.ToString("0.00") + " s");
+            }
+        }
+
         /// <summary>The key: the one sender chosen is on and no other, its family's stone shows, and a pip shows for each trait felt.</summary>
         private static void Key(GameObject prefab, AnimatorController controller, StringBuilder text, List<string> problems)
         {
@@ -865,9 +914,20 @@ namespace Wirenook.AdventureTools.Editor
                     }
                 }
 
+                var receiver = client.Instance.GetComponentsInChildren<VRCContactReceiver>(true).FirstOrDefault(candidate => candidate.name == "Feel");
+                if (receiver == null) problems.Add("The key has no receiver to feel with.");
+                else if (!receiver.gameObject.activeInHierarchy) problems.Add("The key does not feel while it is out.");
+                // A contact grows and shrinks with what carries it: the key's
+                // must not ride its body, which pops in and out and is shrunk
+                // to nothing where the wearer is not drawn.
+                var body = client.Instance.transform.Find("Key/Mount/Grip/Body");
+                if (body != null && senders.Concat<Component>(receiver != null ? new[] { receiver } : new Component[0]).Any(contact => contact.transform.IsChildOf(body)))
+                    problems.Add("The key's contacts ride its body, which is scaled as it is shown and hidden.");
+
                 client.Animator.SetBool(KeyTool.Out(Prefix), false);
                 client.Run(0.3f, grid);
                 if (senders.Any(sender => sender.gameObject.activeInHierarchy)) problems.Add("The key still sends after it is put away.");
+                if (receiver != null && receiver.gameObject.activeInHierarchy) problems.Add("The key still feels after it is put away.");
 
                 client.Animator.SetBool(KeyTool.Out(Prefix), true);
                 for (var felt = 0; felt < traits.Count; felt++)
@@ -883,7 +943,7 @@ namespace Wirenook.AdventureTools.Editor
                     }
                 }
 
-                text.AppendLine("Key: each of " + traits.Count + " traits switches on its own sender and no other, and each pip follows its trait");
+                text.AppendLine("Key: each of " + traits.Count + " traits switches on its own sender and no other, it feels only while out, its contacts keep their size, and each pip follows its trait");
             }
         }
     }

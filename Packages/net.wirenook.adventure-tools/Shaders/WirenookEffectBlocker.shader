@@ -7,9 +7,9 @@
 //
 // It takes two materials on one renderer, both of this shader:
 //
-//  - one at render queue 2501, just after the opaque world and the sky
-//    and before anything see-through (_Cover 0): it only takes the copy,
-//    by the named GrabPass below, and draws nothing;
+//  - one at render queue 2510, just after the opaque world, the sky and
+//    the kit's own zones, and before anything else see-through (_Cover 0):
+//    it only takes the copy, by the named GrabPass below, and draws nothing;
 //  - one at queue 5000, the last there is (_Cover 1): its GrabPass finds
 //    the copy already taken this frame and reuses it, and its pass covers
 //    the screen with it.
@@ -22,6 +22,20 @@
 // drawn half a metre in front of the viewer's eyes, larger than the view,
 // so neither the world's far clip nor the shape of a headset's view can
 // leave an edge uncovered (in a mirror, 40 m out, beyond the glass).
+//
+// The cover leaves alone the pixels that two stencil bits mark: 8, which
+// Wirenook/Stage Dark leaves on what a pause has put out, and 4, which the
+// kit's screen cards and the pause's sign leave where they are solid. So a
+// pause stays dark beyond its edge with this on, and "paused" and the
+// roleplay cards stay readable.
+//
+// The renderer's bounds are set to reach the whole radius, but VRChat works
+// the bounds of the wearer's own avatar out afresh from where its vertices
+// are, and every corner of the cover sits on one point, at the wearer's
+// chest, which is out of their own view: their client would never draw it.
+// So the mesh also has a triangle whose corners stand the radius away, which
+// gives bounds round every eye that is covered. It is drawn with the copy
+// material, which draws nothing.
 //
 // _Fade, animated from the wearer's synced switch, brings the cover in and
 // takes it out over a second or two: the cover is laid over what is there
@@ -59,6 +73,13 @@ Shader "Wirenook/Effect Blocker"
             ZWrite Off
             ZTest Always
             Blend SrcAlpha OneMinusSrcAlpha
+            // Not over what a pause has put out (8), nor over a solid card (4).
+            Stencil
+            {
+                Ref 0
+                ReadMask 12
+                Comp Equal
+            }
 
             CGPROGRAM
             #pragma vertex vert

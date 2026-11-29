@@ -52,8 +52,14 @@ namespace Wirenook.AdventureTools.Editor
         public const string CoverMaterial = Generated + "/effect-blocker-cover.mat";
         private const string MeshPath = Generated + "/effect-blocker.asset";
 
-        /// <summary>The render queue the copy is taken at: after the opaque world and the sky, before anything see-through.</summary>
-        public const int GrabQueue = 2501;
+        /// <summary>The render queue the copy is taken at: after the opaque world, the sky and the kit's zones (2501), before anything else see-through.</summary>
+        public const int GrabQueue = 2510;
+
+        /// <summary>The stencil bit the kit's screen cards and the pause's sign leave where they are solid.</summary>
+        public const int CardStencil = 0x04;
+
+        /// <summary>The stencil bits the cover leaves alone: what a pause has put out, and solid cards.</summary>
+        public const int Spared = PauseTool.DarkStencil | CardStencil;
 
         /// <summary>The render queue the cover is drawn at: the last there is.</summary>
         public const int CoverQueue = 5000;
@@ -93,7 +99,9 @@ namespace Wirenook.AdventureTools.Editor
             _reach = GameMasterBuild.Bone(kit.Root, "Blocker Reach", Vector3.zero);
             _reach.localScale = Vector3.one * AtRest;
             var at = new Vector3(0f, Height, 0f);
-            var mesh = new ShapeMesh(_ => Vector2.zero).On(_reach).Slot(0).Corners(at).Slot(1).Corners(at);
+            // The copy's slot also carries a triangle the radius out, for the
+            // wearer's own client, which bounds the mesh by its vertices.
+            var mesh = new ShapeMesh(_ => Vector2.zero).On(_reach).Slot(0).Corners(at).Reach(at, Radius + 1f).Slot(1).Corners(at);
             var renderer = mesh.Build(kit.Root, RendererName, MeshPath,
                 GameMasterBuild.Material(GrabMaterial), GameMasterBuild.Material(CoverMaterial));
             renderer.rootBone = _reach;

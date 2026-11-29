@@ -172,6 +172,15 @@ Shader "Wirenook/Stage Notice"
         colour.a *= i.alpha;
         return colour;
     }
+
+    // Where the card or the sign is all but solid, a stencil bit (4) that
+    // Wirenook/Effect Blocker leaves alone: "paused" stays readable while
+    // the blocker covers the rest of the view.
+    fixed4 mark(v2f i) : SV_Target
+    {
+        clip(tex2D(_MainTex, i.uv).a * i.alpha - 0.5);
+        return 0;
+    }
     ENDCG
 
     SubShader
@@ -209,6 +218,31 @@ Shader "Wirenook/Stage Notice"
             CGPROGRAM
             #pragma vertex Sign
             #pragma fragment frag
+            #pragma multi_compile_instancing
+            ENDCG
+        }
+
+        // The same two again, marking the stencil where they are solid.
+        Pass
+        {
+            ZTest Always
+            ColorMask 0
+            Stencil { Ref 4 WriteMask 4 Comp Always Pass Replace }
+            CGPROGRAM
+            #pragma vertex Card
+            #pragma fragment mark
+            #pragma multi_compile_instancing
+            ENDCG
+        }
+
+        Pass
+        {
+            ZTest LEqual
+            ColorMask 0
+            Stencil { Ref 4 WriteMask 4 Comp Always Pass Replace }
+            CGPROGRAM
+            #pragma vertex Sign
+            #pragma fragment mark
             #pragma multi_compile_instancing
             ENDCG
         }

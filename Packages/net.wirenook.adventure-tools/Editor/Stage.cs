@@ -39,8 +39,8 @@ namespace Wirenook.AdventureTools.Editor
         /// </summary>
         public bool Desktop;
 
-        /// <summary>Where the button floats, from the avatar's feet, for a pointer in the right hand; mirrored for one in the left.</summary>
-        public Vector3 Button = new Vector3(-0.2f, 1.1f, 0.32f);
+        /// <summary>Metres the button floats above the wrist of the pointing hand, wherever that hand goes.</summary>
+        public float ButtonAbove = 0.12f;
     }
 
     /// <summary>One thing a stage can set down.</summary>
@@ -126,9 +126,10 @@ namespace Wirenook.AdventureTools.Editor
     ///            pointing hand over turns the thing: thumb up it faces the
     ///            wearer, and a quarter turn of the wrist either way is
     ///            half a turn of the thing
-    ///   press    a red button floats in front of the wearer's chest, on
-    ///            the side of the other hand, drawn for the wearer alone.
-    ///            Pushing a hand into it sets the thing down: it goes off
+    ///   press    a red button floats over the wrist of the pointing hand,
+    ///            following it about but not turning with it, drawn for the
+    ///            wearer alone. Pushing the other hand into it sets the
+    ///            thing down: it goes off
     ///            show for everyone and the bus measures the spot and the
     ///            heading
     ///   air      the bus reads the new spot out ahead of its round
@@ -251,6 +252,7 @@ namespace Wirenook.AdventureTools.Editor
         private Transform _mark;
         private Transform _turn;
         private Transform _button;
+        private Transform _buttonFace;
         private Transform _cap;
         private Transform _capLit;
 
@@ -402,16 +404,29 @@ namespace Wirenook.AdventureTools.Editor
             receiver.parameter = RollReading;
             receiver.advancedParameters = ContactReceiver.AdvancedParameter.SenderLocalPosition;
 
-            // The button: in front of the chest, on the side of the hand
-            // that does not point, leaning back toward the wearer.
-            var at = Options.Button;
-            if (LeftHanded) at.x = -at.x;
-            _button = GameMasterBuild.Bone(holder, "Button", at);
-            _button.localRotation = Quaternion.Euler(-35f, 0f, 0f);
-            _cap = GameMasterBuild.Bone(_button.gameObject, "Cap", new Vector3(0f, CapRest, 0f));
+            // The button: over the wrist of the pointing hand, where the
+            // other hand finds it without looking away from what is being
+            // aimed. It follows the wrist about and keeps the avatar's own
+            // upright, so turning the hand over to turn the thing leaves it
+            // where it is; it leans back toward the wearer.
+            _button = GameMasterBuild.Bone(holder, "Button", Vector3.zero);
+            _button.localRotation = Quaternion.identity;
+            // The pointer's hand object stands on the hand bone, at the wrist.
+            var wrist = Pointer.Ray.parent.parent;
+            Constrain<VRCPositionConstraint>(_button.gameObject).AddSource(new VRCConstraintSource { SourceTransform = wrist, Weight = 1f });
+            _buttonFace = GameMasterBuild.Bone(_button.gameObject, "Face", new Vector3(0f, Options.ButtonAbove, 0f));
+            _buttonFace.localRotation = Quaternion.Euler(-35f, 0f, 0f);
+            // Shapes of a build that had the button in front of the chest.
+            foreach (var stale in new[] { "Cap", "Press" })
+            {
+                var old = _button.Find(stale);
+                if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
+            }
+
+            _cap = GameMasterBuild.Bone(_buttonFace.gameObject, "Cap", new Vector3(0f, CapRest, 0f));
             _capLit = GameMasterBuild.Bone(_cap.gameObject, "Lit", Vector3.zero);
 
-            var press = FeaturePrefab.Ensure<VRCContactReceiver>(GameMasterBuild.Bone(_button.gameObject, "Press", new Vector3(0f, 0.05f, 0f)).gameObject);
+            var press = FeaturePrefab.Ensure<VRCContactReceiver>(GameMasterBuild.Bone(_buttonFace.gameObject, "Press", new Vector3(0f, 0.05f, 0f)).gameObject);
             press.shapeType = ContactBase.ShapeType.Sphere;
             press.radius = ButtonReach;
             press.localOnly = true;
@@ -499,7 +514,7 @@ namespace Wirenook.AdventureTools.Editor
                 .Ball(new Vector3(0f, 0.5f, 0f), 0.03f, 3, 6);
 
             if (_button == null) return;
-            mesh.On(_button).Colour("soot").Bend(0f, 0.062f, 0f, CapRest, 0f, 360f, 16);
+            mesh.On(_buttonFace).Colour("soot").Bend(0f, 0.062f, 0f, CapRest, 0f, 360f, 16);
             mesh.On(_cap).Colour("glow-red").Bend(0f, 0.05f, 0f, 0.03f, 0f, 360f, 16);
             // The same cap a little larger, white: over the red one for as long as a press is being taken.
             mesh.On(_capLit).Colour(pale).Bend(0f, 0.052f, 0f, 0.032f, 0f, 360f, 16);

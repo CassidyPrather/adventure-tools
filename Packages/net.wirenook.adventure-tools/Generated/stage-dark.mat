@@ -27,7 +27,9 @@ Material:
     m_Floats:
     - _Dark: 0
     - _Depth: 0.93
+    - _Mark: 8
     - _Radius: 11.999999
+    - _Ref: 136
     - _Spare: 128
     m_Colors: []
   m_BuildTextureStacks: []

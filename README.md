@@ -497,7 +497,7 @@ every platform, where the avatar has the dial for one.
 | Tool | Menu | What it does | Synced bits |
 | --- | --- | --- | --- |
 | Dice | Dice ▸ | A coin, 1d6, 2d6, 1d20, 2d20, for everyone or in secret. | 21 |
-| Pause | Pause ▸ | A ring dropped where you stand; for the people inside, the rest of the world slowly goes dark and a card says "paused" for a few seconds; the people outside see the same card as a sign over the ring. | 1 of the stage's |
+| Pause | Pause ▸ | A ring dropped where you stand, with a dashed band round its edge at waist height; for the people inside, the rest of the world slowly goes dark and a card says "paused" for ten seconds; the people outside see the same card as a sign over the ring. | 1 of the stage's |
 | Effect blocker | Block obnoxious effects | For everyone within 25 m, the world darkened and greyed, and other avatars' particles and screen-space effects covered over. PC only. | 1 |
 | Zones | Zones ▸ | Three spheres to set down, sized by a dial, for everyone or for backstage only. | 3, and 3 of the stage's |
 | Pointer | Pointer ▸ | A light on the index fingertip, and a laser from it. | 3 |
@@ -535,8 +535,9 @@ drawn for you alone.
 **Two hands.** The pointing hand aims, and turning it over turns the
 thing: back of the hand up, it faces the way you do; thumb up, it faces
 you; a quarter turn of the wrist is half a turn of the thing. A mark on
-the ground shows which way it will face. A red button floats in front
-of your chest on the side of your other hand, drawn for you alone. Push
+the ground shows which way it will face. A red button floats a hand's
+breadth over the wrist of the pointing hand, drawn for you alone: it
+follows that wrist about, but stays level while the hand turns over. Push
 the other hand into it and the thing stays. No gesture is read for any
 of it.
 
@@ -556,7 +557,9 @@ and on again without moving it, and "Clear all" takes everything away.
 same way for everyone and for whoever arrives later: the bus carries a
 heading for each thing (world-sync's README has how), eight synced bits
 for all of them, in steps of about a degree and a half. A thing "at
-feet", like the pause, faces the way you do.
+feet", like the pause, faces the way you do. Of the things the kit sets
+down, the portal's two ends show it, with an arrow on the ground; a zone
+and the pause are round.
 
 **At a desk.** `Wirenook Game Master (Desktop)` is the same kit for
 someone without hands to aim with: the ray leaves from between the eyes
@@ -592,10 +595,13 @@ narrating unseen can still roll for the table.
 ### Pause
 
 "Pause here" drops a ring where you stand, sized by its dial (three to
-sixty-four metres, resting at twelve), with a pause sign turning over the
-middle and a sound from the spot when it starts and when it ends, heard
-as far as the largest pause reaches. Everyone sees that much on every
-platform, also with your shaders blocked: it is plain geometry.
+sixty-four metres, resting at twelve), with a dashed band of light round
+its edge at waist height, a pause sign turning over the middle, and a
+sound from the spot when it starts and when it ends, at full loudness for
+the first eight metres and as loud as VRChat lets an avatar be (a boost of
+10 dB). Everyone sees that much on every platform, also with your shaders
+blocked: it is plain geometry. The band is there so that where the pause
+ends can be seen without looking down, from inside and from outside.
 
 On PC, for everyone whose eyes are inside the ring, the rest of the world
 is put out: everything beyond the edge goes dark (93 % of its light
@@ -610,8 +616,9 @@ not hidden, multiplying what is behind it
 The dark comes on over a second and a half, never all at once, and goes
 with the ring when the pause ends.
 
-They also get a card on their screen that says "paused". It fades after
-six seconds and does not come back until the next pause.
+They also get a card on their screen that says "paused", three quarters
+of a metre wide. It fades after ten seconds and does not come back until
+the next pause.
 
 People outside see the same card as a sign standing over the middle of
 the ring, above the turning pause sign, turned to face each of them and
@@ -647,15 +654,31 @@ it covers depends on how each effect was made and on each viewer's
 settings (below).
 
 How: two materials of `Wirenook/Effect Blocker` on one renderer that
-follows you. The first is drawn just after the opaque world and the sky
-and before anything see-through, and takes a copy of the screen there
-(a named GrabPass). The second is drawn last of all (render queue 5000)
+follows you. The first is drawn just after the opaque world, the sky and
+the kit's zones (render queue 2510) and before anything else see-through,
+and takes a copy of the screen there (a named GrabPass). The second is drawn last of all (render queue 5000)
 and lays that copy, darkened and greyed, over the whole view, half a
 metre in front of each eye. Whatever was drawn in between is covered:
 particles, other avatars' screen-space shaders, see-through effects.
 Each viewer's own shader works out whether their eyes are within the
 radius, so no contact is involved. It stays drawn while you are
 invisible: the renderer stands apart from your figure.
+
+**You see it too.** VRChat works out the bounds of your own avatar
+afresh from where its vertices are, rather than taking the ones the
+renderer was given, and every corner of the cover sits on one point at
+your chest, below your view: until 0.3.3 your own client never drew it.
+The mesh now also has a triangle whose corners stand 26 metres off, which
+draws nothing and makes those bounds reach everyone covered.
+
+**It leaves the pause alone.** Where a pause has put the world out, the
+dark marks the pixels it darkens (stencil bit 8), and the cover is not
+drawn over them, so what lies beyond a pause stays dark with the blocker
+on. The "paused" card, the sign over the ring and the kit's roleplay
+cards mark themselves where they are solid (bit 4) and stay readable over
+the cover. Zones are drawn before the copy is taken, so they are in it,
+greyed like the rest. Before 0.3.3 the cover was a copy taken before the
+dark, and so lit the paused room back up.
 
 What it cannot reach:
 
@@ -676,7 +699,7 @@ What it cannot reach:
 - **See-through things that belong.** Glass, water and see-through parts
   of avatars are covered with the effects.
 
-It costs one synced bit, a skinned mesh of eight vertices and two
+It costs one synced bit, a skinned mesh of eleven vertices and two
 material slots on PC, and two copies of the screen per frame for each
 viewer inside, only while it is on.
 
@@ -694,7 +717,17 @@ light on the avatar to force one (a light is a rank). The shader,
 shadow volumes do: a ball gives the tint, and the dashes are a thin shell
 of that ball cut into slices, of which every other one is kept. Three
 bits are used (16, 32 and 64) and each is cleared again by the pass that
-draws.
+draws. It is drawn straight after the opaque world and the sky (render
+queue 2501), before anything see-through.
+
+**Flickering at a distance** was reported from a session. Rendered in the
+editor from 4 to 120 metres off, a millimetre aside and a frame of drift
+apart, a 3 m zone changes no more pixels than the drift itself moves, so
+neither the shapes nor the counting break up with distance there. A zone
+is part of the game master's avatar, though: a viewer whose VRChat hides
+the avatars beyond some distance, or swaps them for impostors, loses the
+zone wherever it stands once the game master is that far from them, and
+sees it come and go while the game master is near that distance.
 
 - Zones that overlap leave the overlap untinted, and dashes that cross
   cancel where they cross: everything drawn in one go shares one bit.
@@ -719,12 +752,16 @@ only where you are (see [the invisible switch](#the-invisible-switch)).
 
 ### Portal
 
-"Aim the door" and set it down: a round gate anyone can click. With
+"Aim the door" and set it down: a ring standing on edge that anyone can
+click, with an arrow on the ground through it the way it faces. With
 nothing else set down it leads to you, a step behind wherever you have
 got to, for the player who was left behind. "Aim the way out" sets down a
-second end, and the door leads there instead. The traveller arrives
-standing and lets go by walking. It is one of the six stations an avatar
-may have.
+second end, a pad with an arrow, and the door leads there instead. The
+traveller arrives standing, facing the way the arrow points (or the way
+you face), and is let go of within two seconds: every two seconds the
+station is switched off for a quarter of a second, which puts out whoever
+is in it, so nobody is ever left held there. A click in that quarter
+second does nothing. It is one of the six stations an avatar may have.
 
 ### Skeleton key
 
@@ -736,7 +773,15 @@ ConsumableFood, ConsumableDrink, Brush, Dye), and the key's head then
 gives that trait off to whatever it touches: a campfire of
 [`net.wirenook.contacts`](https://github.com/CassidyPrather/contacts),
 somebody's avatar, a world. A stone in the middle of its dial shows the
-family being sent. It sends whether or not you are shown.
+family being sent. It sends whether or not you are shown, and while it
+is put away it neither sends nor feels.
+
+Its contacts sit where the dial is, but not on the key itself: the key
+pops in and out, and is shrunk to nothing on the clients that are not
+shown you, and a contact grows and shrinks with what carries it. Until
+0.3.3 they rode the key, so they shrank as it went away, and on a
+player's client a hidden game master's key sent nothing at all. Now they
+keep their reach and are switched on and off.
 
 It also feels for all nineteen at once. Round the dial is a pip for each,
 in its family's colour, in the order above, starting at the far end of
@@ -883,7 +928,7 @@ Not checked, because only a client can. For each, what to do to find out:
   drawing whole numbers at random between two ends, both included.
 - **The pause.** Stand inside with a friend outside: only the one inside
   should have the card and the dark, the dark should come on over a
-  second and a half, the card should be gone after six seconds, and the
+  second and a half, the card should be gone after ten seconds, and the
   game master should stay lit. The friend outside should see the "paused"
   sign over the ring, facing them wherever they walk. Then make it large
   (thirty metres) and check from both ends of it.
@@ -891,18 +936,21 @@ Not checked, because only a client can. For each, what to do to find out:
   someone running a loud particle effect and a screen-space shader: the
   two nearer should see the effects covered and the world dark and grey,
   fading in over a second and a half; the one at 30 m should see nothing
-  change. Check it in a headset (both eyes covered, no edge at the side
+  change, and you should see it yourself. Then pause with it on: inside
+  the ring, the world beyond should stay dark and "paused" readable. Check it in a headset (both eyes covered, no edge at the side
   of the view), in front of a mirror (the reflection covered too), while
   you are invisible, and with a viewer who has your shaders blocked (they
   see nothing change). Flick it off and on quickly: nothing should jump.
-- **The button.** Aim a zone and press the button with the other hand:
-  that it is where a hand finds it, that a press is felt (the sound and
-  the white), and that turning the pointing hand over turns the mark.
-  This rests on a contact receiver reading another sender's position in
-  its own turned axes.
+- **The button.** Aim a zone and press the button over your wrist with
+  the other hand: that it is where a hand finds it, that a press is felt
+  (the sound and the white), and that turning the pointing hand over
+  turns the mark. This rests on a contact receiver reading another
+  sender's position in its own turned axes. Then set the door down
+  turned: its arrow should point the way the mark's did.
 - **The portal.** That a station whose arrival point is far from its
   collider takes a traveller there, as the catch-up portal of
-  avatar-stations also assumes.
+  avatar-stations also assumes, that they face the pad's arrow, and that
+  they are let go within two seconds of arriving.
 - **The key.** Hold it to something with a receiver for a trait (the
   campfire of net.wirenook.contacts takes Fire). That a contact on an
   object switched on by animation starts to send is how the contact

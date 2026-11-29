@@ -40,6 +40,6 @@ Material:
     - _Radius: 3
     - _Rows: 1
     - _Show: 0
-    - _Size: 0.5
+    - _Size: 0.75
     m_Colors: []
   m_BuildTextureStacks: []

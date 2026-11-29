@@ -236,6 +236,27 @@ namespace Wirenook.AdventureTools.Editor
             return this;
         }
 
+        /// <summary>
+        /// One triangle whose corners stand <paramref name="half"/> away from
+        /// <paramref name="at"/> on every axis, all three with one UV. A
+        /// shader that places its vertices by their UV (as the card shaders
+        /// do) draws it as a point, so it shows nothing; it is there so that
+        /// bounds worked out from where the vertices are reach that far. VRChat
+        /// works out the bounds of the wearer's own avatar that way.
+        /// </summary>
+        public ShapeMesh Reach(Vector3 at, float half)
+        {
+            var colour = _colour;
+            _colour = new Vector2(0.5f, 0.5f);
+            var first = _positions.Count;
+            Vertex(at + new Vector3(-half, -half, -half), Vector3.up);
+            Vertex(at + new Vector3(half, half, half), Vector3.up);
+            Vertex(at + new Vector3(half, -half, -half), Vector3.up);
+            _colour = colour;
+            _triangles[_submesh].AddRange(new[] { first, first + 1, first + 2 });
+            return this;
+        }
+
         /// <summary>A rectangle in the XY plane, seen from +Z.</summary>
         public ShapeMesh Plate(Vector2 centre, Vector2 size, float z = 0f)
         {

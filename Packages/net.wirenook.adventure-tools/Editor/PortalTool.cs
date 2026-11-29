@@ -26,11 +26,15 @@ namespace Wirenook.AdventureTools.Editor
     /// It is one station split in two. The part that is clicked stays at
     /// the door; where the traveller arrives is a point that sits on the
     /// second end while that is on show, and just behind the wearer while
-    /// it is not. The traveller arrives standing and lets go by walking.
+    /// it is not. The traveller arrives standing, facing the way the second
+    /// end does (or the wearer does), and is let go within
+    /// <see cref="EjectSeconds"/>: the station is switched off for a moment
+    /// that often, which puts out whoever is in it, so nobody is ever left
+    /// held there.
     ///
-    /// The stage keeps things upright in the world's axes and syncs no
-    /// heading, so the door is a round gate that looks the same from every
-    /// side.
+    /// Both ends face the way they were set down: the door is a ring
+    /// standing on edge with an arrow on the ground through it, and the way
+    /// out a pad with an arrow pointing the way the traveller will face.
     ///
     /// One station of the six an avatar may have. Synced: a bit for each
     /// end (the stage's).
@@ -39,6 +43,10 @@ namespace Wirenook.AdventureTools.Editor
     {
         public const string DoorName = "Door";
         public const string ExitName = "Exit";
+
+        /// <summary>How often the station lets go of whoever is in it, in seconds, and for how long it is off each time.</summary>
+        public const float EjectSeconds = 2f;
+        public const float EjectOffSeconds = 0.25f;
 
         private Transform _door;
         private Transform _swirl;
@@ -60,15 +68,17 @@ namespace Wirenook.AdventureTools.Editor
             _swirl = GameMasterBuild.Bone(_door.gameObject, "Swirl", new Vector3(0f, 1.05f, 0f));
             _exit = kit.Stage.Hold(ExitName, exit);
 
-            // A gate of three hoops on four posts, and motes going round inside it.
+            // A ring standing on edge across the way through, on two feet,
+            // an arrow on the ground pointing through it the way the door
+            // faces, and motes going round inside.
             var solid = kit.Solid.On(_door);
-            foreach (var height in new[] { 0.02f, 1.05f, 2.08f })
-                solid.Colour("glow-cyan").Bend(0.5f, 0.54f, height - 0.02f, height + 0.02f, 0f, 360f, 20);
-            for (var post = 0; post < 4; post++)
-            {
-                var around = (post * 90f + 45f) * Mathf.Deg2Rad;
-                solid.Colour("night-2").Box(new Vector3(Mathf.Cos(around) * 0.52f, 1.05f, Mathf.Sin(around) * 0.52f), new Vector3(0.05f, 2.1f, 0.05f));
-            }
+            solid.At(new Vector3(0f, 1.05f, 0f), Quaternion.Euler(90f, 0f, 0f))
+                .Colour("glow-cyan").Bend(0.9f, 0.98f, -0.03f, 0.03f, 0f, 360f, 24)
+                .At(Vector3.zero)
+                .Colour("night-2")
+                .Box(new Vector3(-0.42f, 0.05f, 0f), new Vector3(0.12f, 0.1f, 0.3f))
+                .Box(new Vector3(0.42f, 0.05f, 0f), new Vector3(0.12f, 0.1f, 0.3f));
+            Arrow(solid, 0.55f);
 
             solid = kit.Solid.On(_swirl).Colour("glow-cyan");
             for (var mote = 0; mote < 6; mote++)
@@ -77,9 +87,10 @@ namespace Wirenook.AdventureTools.Editor
                 solid.Ball(new Vector3(Mathf.Cos(around) * 0.3f, (mote % 3 - 1) * 0.45f, Mathf.Sin(around) * 0.3f), 0.05f, 3, 6);
             }
 
-            // Where it leads: a pad on the ground.
-            kit.Solid.On(_exit).Colour("glow-cyan").Bend(0.42f, 0.46f, 0f, 0.015f, 0f, 360f, 20)
+            // Where it leads: a pad on the ground, and the way the traveller will face.
+            var pad = kit.Solid.On(_exit).Colour("glow-cyan").Bend(0.42f, 0.46f, 0f, 0.015f, 0f, 360f, 20)
                 .Colour("white").Bend(0.1f, 0.16f, 0f, 0.012f, 0f, 360f, 10);
+            Arrow(pad, 0.3f);
 
             // Just behind the wearer, for a portal with one end.
             var behind = GameMasterBuild.Bone(kit.Child("Portal"), "Behind", new Vector3(0f, 0f, -0.8f));
@@ -118,6 +129,14 @@ namespace Wirenook.AdventureTools.Editor
             WirenookSounds.Source(_door.gameObject, shared: false);
         }
 
+        /// <summary>An arrow lying on the ground along +Z, the way a thing faces, starting <paramref name="from"/> metres out.</summary>
+        private static void Arrow(ShapeMesh mesh, float from)
+        {
+            mesh.Colour("white")
+                .Box(new Vector3(0f, 0.008f, from + 0.12f), new Vector3(0.05f, 0.016f, 0.24f))
+                .Box(new Vector3(0f, 0.008f, from + 0.27f), new Vector3(0.16f, 0.016f, 0.06f));
+        }
+
         public void Layers(GameMaster kit)
         {
             var fx = kit.Fx;
@@ -144,6 +163,15 @@ namespace Wirenook.AdventureTools.Editor
                 PopToggle.Scale(clip, stationPath, AnimationCurve.Constant(0f, 1f / 60f, open ? 1f : 0f));
             });
             door.Standing.Layer(fx, "Portal Gate", Gate(true), Gate(false));
+
+            // Letting go: every client switches the station off for a moment
+            // every few seconds, and the traveller's own client, whose copy
+            // of the station holds them, puts them out of it where they
+            // arrived. Nothing waits on anyone stepping off.
+            fx.Layer("Portal Eject").State("Letting go", fx.Clip("portal lets go", clip => clip
+                .Active(stationPath, new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(EjectSeconds - EjectOffSeconds - 0.01f, 1f),
+                    new Keyframe(EjectSeconds - EjectOffSeconds, 0f), new Keyframe(EjectSeconds, 0f)))
+                .Loop()));
 
             kit.Stage.Show(fx, "Portal Exit", new[] { kit.Path(_exit) }, exit.Shown);
 
@@ -217,6 +245,8 @@ namespace Wirenook.AdventureTools.Editor
 
         private Transform _body;
         private Transform _dial;
+        private Transform _contacts;
+        private Transform _feel;
         private readonly List<Transform> _senders = new List<Transform>();
 
         public void Things(StagePlan plan)
@@ -269,7 +299,16 @@ namespace Wirenook.AdventureTools.Editor
             // are left out there (and the menu with them, below). The key's
             // shapes are part of the kit's one mesh on every platform, and
             // its bones stay for them: nothing ever takes it out there.
-            var contacts = GameMasterBuild.Bone(_dial.gameObject, "Contacts", Vector3.zero);
+            //
+            // The contacts are not on the key's body, which pops in and out
+            // and is shrunk to nothing on the clients the wearer is not drawn
+            // for: a contact grows and shrinks with what carries it. They sit
+            // where the dial does, on the grip, at their full reach, and are
+            // switched on and off with the key instead.
+            var stale = _dial.Find("Contacts");
+            if (stale != null) UnityEngine.Object.DestroyImmediate(stale.gameObject);
+            _contacts = GameMasterBuild.Bone(grip, "Contacts", dialAt);
+            var contacts = _contacts;
             FeaturePrefab.Ensure<WirenookPcOnly>(contacts.gameObject);
             _senders.Clear();
             for (var index = 0; index < traits.Count; index++)
@@ -288,6 +327,9 @@ namespace Wirenook.AdventureTools.Editor
             }
 
             var feel = GameMasterBuild.Bone(contacts.gameObject, "Feel", Vector3.zero);
+            _feel = feel;
+            // On while the key is out (Layers).
+            feel.gameObject.SetActive(false);
             var receiver = FeaturePrefab.Ensure<VRCContactReceiver>(feel.gameObject);
             receiver.shapeType = ContactBase.ShapeType.Sphere;
             receiver.radius = Reach;
@@ -315,19 +357,24 @@ namespace Wirenook.AdventureTools.Editor
             var held = Audience.WhenTrue(Out(prefix)).And(Presence.DrawnHere);
             kit.Stage.Show(fx, "Key", new[] { kit.Path(_body) }, held);
 
-            // The one sender that is on, and the stone that says which family it is.
+            // The one sender that is on, and the stone that says which family
+            // it is. The key feels while it is out, and neither sends nor
+            // feels while it is put away: its contacts are switched, never
+            // shrunk.
             var layer = fx.Layer("Key Send");
-            AnimationClip Sending(int chosen) => fx.Clip("key sends " + (chosen == 0 ? "nothing" : traits[chosen - 1].Tag), clip =>
+            AnimationClip Sending(int chosen, bool out_) => fx.Clip("key " + (!out_ ? "put away" : "sends " + (chosen == 0 ? "nothing" : traits[chosen - 1].Tag)), clip =>
             {
+                clip.Active(kit.Path(_feel), out_);
                 for (var index = 0; index < traits.Count; index++)
-                    clip.Active(kit.Path(_senders[index]), index + 1 == chosen);
+                    clip.Active(kit.Path(_senders[index]), out_ && index + 1 == chosen);
                 foreach (var family in KeyModel.Families)
-                    clip.Blendshape(mesh, Stone(family), chosen != 0 && traits[chosen - 1].Family == family ? 0f : 100f);
+                    clip.Blendshape(mesh, Stone(family), out_ && chosen != 0 && traits[chosen - 1].Family == family ? 0f : 100f);
             });
-            var nothing = layer.State("Nothing", Sending(0));
-            layer.Any(nothing).IfFalse(Out(prefix)).Or().Equal(Trait(prefix), 0);
+            var away = layer.State("Put away", Sending(0, false));
+            layer.Any(away).IfFalse(Out(prefix));
+            layer.Any(layer.State("Nothing", Sending(0, true))).IfTrue(Out(prefix)).Equal(Trait(prefix), 0);
             for (var chosen = 1; chosen <= traits.Count; chosen++)
-                layer.Any(layer.State(traits[chosen - 1].Tag, Sending(chosen))).IfTrue(Out(prefix)).Equal(Trait(prefix), chosen);
+                layer.Any(layer.State(traits[chosen - 1].Tag, Sending(chosen, true))).IfTrue(Out(prefix)).Equal(Trait(prefix), chosen);
 
             // The pips: each is off the dial unless its trait is felt. One
             // state for all nineteen: a direct blend tree adds, for each
