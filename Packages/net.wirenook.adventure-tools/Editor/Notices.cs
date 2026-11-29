@@ -72,7 +72,7 @@ namespace Wirenook.AdventureTools.Editor
             FeatureLabel = "Screen notices",
         };
 
-        /// <summary>The notices for running a scene: "Scene starts", "Your turn" and so on.</summary>
+        /// <summary>The notices for running a scene: "Cards up", "Your turn" and so on.</summary>
         public static readonly NoticeSet Roleplay = new NoticeSet
         {
             Spec = Package + "/Textures/notices-roleplay.json",

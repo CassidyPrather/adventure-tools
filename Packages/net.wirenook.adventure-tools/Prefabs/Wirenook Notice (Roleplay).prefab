@@ -387,7 +387,7 @@ MonoBehaviour:
     UpdatedAtVersion: 1.18.7
     MinimumVersion: 1.18.0
   Control:
-    name: Scene starts
+    name: Cards up
     icon: {fileID: 2800000, guid: 5bb14ced449f767438a503082d4c663a, type: 3}
     type: 102
     parameter:
@@ -403,7 +403,7 @@ MonoBehaviour:
   isSaved: 0
   isDefault: 0
   automaticValue: 0
-  label: Scene starts
+  label: Cards up
 --- !u!1 &3894078349471258159
 GameObject:
   m_ObjectHideFlags: 0
@@ -677,7 +677,7 @@ MonoBehaviour:
     UpdatedAtVersion: 1.18.7
     MinimumVersion: 1.18.0
   Control:
-    name: Scene ends
+    name: Cards down
     icon: {fileID: 2800000, guid: c70aa0218a4373a4c9d6fb416f6f850a, type: 3}
     type: 102
     parameter:
@@ -693,7 +693,7 @@ MonoBehaviour:
   isSaved: 0
   isDefault: 0
   automaticValue: 0
-  label: Scene ends
+  label: Cards down
 --- !u!1 &7847934735944011791
 GameObject:
   m_ObjectHideFlags: 0

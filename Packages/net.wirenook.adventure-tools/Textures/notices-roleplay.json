@@ -4,13 +4,13 @@
   "rows": 2,
   "notices": [
     {
-      "id": "Scene starts",
-      "label": "Scene\nstarts",
+      "id": "Cards up",
+      "label": "Cards\nup",
       "icon": "notice"
     },
     {
-      "id": "Scene ends",
-      "label": "Scene\nends",
+      "id": "Cards down",
+      "label": "Cards\ndown",
       "icon": "away"
     },
     {

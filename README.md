@@ -148,8 +148,8 @@ fading in finishes that first. The cards are drawn from `Textures/notices.json` 
 `tools/notice_atlas.py`; add your own by appending to that list and
 rebuilding.
 
-`Wirenook Notice (Roleplay)` is a second set, for running a scene ("Scene
-starts", "Scene ends", "Your turn", "One at a time", "Time passes", "Short break", "Gather round"), from
+`Wirenook Notice (Roleplay)` is a second set, for running a scene ("Cards
+up", "Cards down", "Your turn", "One at a time", "Time passes", "Short break", "Gather round"), from
 `Textures/notices-roleplay.json`. It is called "Say" in the menu and has a
 synced number of its own (`WN/Say`), so an avatar can carry both.
 `Notices.Build` in `Editor/Notices.cs` makes a set from a list.
@@ -503,7 +503,7 @@ every platform, where the avatar has the dial for one.
 | Pointer | Pointer ▸ | A light on the index fingertip, and a laser from it. | 3 |
 | Portal | Portal ▸ | A door, and where it leads: a second spot, or you. | 2 of the stage's |
 | Skeleton key | Key ▸ | Sends any one of VRChat's nineteen trait tags, and shows which it feels. PC only. | 9 |
-| Roleplay notices | Say ▸ | Seven cards for a table ("Scene starts", "Your turn", ...). PC only. | 8 |
+| Roleplay notices | Say ▸ | Seven cards for a table ("Cards up", "Your turn", ...). PC only. | 8 |
 | The stage | Clear all | Sets all of the above down in the world, in the same place and facing the same way for everyone, and carries a value for each thing (the sizes). | 73 |
 
 124 synced bits in all, of the 256 an avatar may have. The four sizes
@@ -518,6 +518,9 @@ triangles, one raycast and no contact. On the `meta` avatar of
 [cass-avatar](https://github.com/CassidyPrather/cass-avatar), with
 presence, flight and a seat as well, that comes to Medium on every
 platform.
+
+Effects of your own, set down and sized like zones, can be added to the
+kit without code: see [Effects of your own](#effects-of-your-own).
 
 ### Setting things down
 
@@ -793,6 +796,45 @@ A sender's tags cannot be changed while it is worn, so there are nineteen
 senders and one is on. Android and iOS allow eight contacts before an
 avatar is ranked Poor, so mobile builds leave the contacts and the menu
 entry out.
+
+### Effects of your own
+
+An effect zone is an effect you made (particles, a mesh, a light: any
+prefab) set down and sized like a zone. Everyone it is shown to sees the
+effect; only you see the zone's ring, arches and tint round it, so you
+can see where it reaches and nobody else has a diagram laid over the
+scene. It can also give off VRChat's standard contact tags while it
+stands (Fire, Cold, Wet, Wind, ...), a sender as big as the zone.
+
+No code is needed:
+
+1. Assets > Create > Wirenook > Game Master Kit Recipe.
+2. Add an entry under Effect Zones for each effect: a name, the prefab,
+   an icon, the colour of your ring (a swatch of the wirenook palette),
+   the radius at each end of the dial, and any tags it sends.
+3. Press **Build kit**. The kit is written beside the recipe, as
+   `<recipe>.prefab`, with what it is made of in `<recipe> (generated)`.
+4. Put that prefab on your avatar in place of Wirenook Game Master.
+
+It is the whole kit with an Effects folder added to the menu: in it, a
+folder for each effect, with Aim, Shown and Size as a zone has.
+
+**Making the effect.** Build it for a zone a metre in radius, standing on
+the ground at the prefab's origin: the dial scales the whole prefab, and
+the build switches its particle systems to scale with it (Scaling Mode:
+Hierarchy). It is switched on only while the zone is shown, so it never
+plays at your feet; a particle system set to Play On Awake starts each
+time the zone appears. What it costs (particle systems, materials,
+lights) counts toward your avatar's rank as anything else would, and a
+build for Android or iOS can only use the shaders VRChat allows there.
+
+A zone that sends tags is held to 3 m: no contact reaches further. Each
+tag is a contact, and is on only while the zone stands for everyone.
+
+In code, the same is `new EffectZoneTool(zones)` in a kit's list of
+tools (below). The Sunken Crypt's zones of heat, cold and wind follow
+the same rule: their motes for everyone, their ring and tint for the
+game master alone (`EffectZoneTool.RingLayer`).
 
 ### A kit for one module
 
