@@ -5,7 +5,7 @@
   "notices": [
     {
       "id": "Paused",
-      "label": "Game\npaused",
+      "label": "paused",
       "icon": "pause"
     }
   ]

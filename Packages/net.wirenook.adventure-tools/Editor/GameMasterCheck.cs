@@ -73,6 +73,7 @@ namespace Wirenook.AdventureTools.Editor
             SettingDown(prefab, controller, things, text, problems);
             Turning(prefab, controller, things, text, problems);
             Pausing(prefab, controller, text, problems);
+            Blocking(prefab, controller, text, problems);
             AtADesk(things, text, problems);
             Dice(prefab, controller, text, problems);
             Audiences(prefab, controller, things, text, problems);
@@ -142,7 +143,7 @@ namespace Wirenook.AdventureTools.Editor
             var effects = prefab.transform.Find(GameMaster.EffectsName);
             if (effects != null && effects.GetComponent<WirenookPcOnly>() == null)
                 problems.Add(GameMaster.EffectsName + " is drawn with shaders of this package's own and is not marked PC-only.");
-            // Android and iOS allow eight contacts at Medium, and the avatar has others: the kit keeps to the one a director cannot do without.
+            // Android and iOS allow eight contacts at Medium, and the avatar has others: the kit keeps to the one a tragedian cannot do without.
             var everywhere = contacts.Where(contact => !contact.localOnly && contact.GetComponentInParent<WirenookPcOnly>(true) == null).ToList();
             if (everywhere.Count > 1)
                 problems.Add(everywhere.Count + " contacts count for rank on Android and iOS (" + string.Join(", ", everywhere.Select(contact => contact.name)) +
@@ -476,23 +477,111 @@ namespace Wirenook.AdventureTools.Editor
                 viewer.Animator.SetFloat(value, PauseModel.RestingAmount);
                 viewer.Animator.SetBool(Placed(slot), true);
                 viewer.Animator.SetBool(On(PauseTool.ThingName), true);
-                Run(1f);
+                Run(0.6f);
+                var coming = Property("_Dark");
+                Run(0.4f + PauseTool.DarkSeconds);
                 var dark = Property("_Dark");
                 var told = Property("_Show");
                 var radius = Property("_Radius");
-                Run(PauseModel.NoticeSeconds + PauseModel.NoticeFadeSeconds + 0.5f);
+                var sign = Property("_Billboard");
+                Run(PauseModel.NoticeSeconds + PauseModel.NoticeFadeSeconds + 0.5f - PauseTool.DarkSeconds);
                 var later = Property("_Show");
                 var still = Property("_Dark");
                 Run(5f);
-                if (dark < 0.99f || still < 0.99f) problems.Add("The dark of a pause is at " + dark.ToString("0.00") + " a second in and " + still.ToString("0.00") + " later; it should come on and stay.");
+                if (dark < 0.99f || still < 0.99f) problems.Add("The dark of a pause is at " + dark.ToString("0.00") + " " + (1f + PauseTool.DarkSeconds) + " s in and " + still.ToString("0.00") + " later; it should come on and stay.");
+                if (coming > 0.9f) problems.Add("The dark of a pause is at " + coming.ToString("0.00") + " 0.6 s in; it should come on over " + PauseTool.DarkSeconds + " s.");
+                if (sign < 0.99f) problems.Add("The sign for those outside a pause is at " + sign.ToString("0.00") + " while it lasts.");
                 if (Mathf.Abs(radius - 12f) > 0.2f) problems.Add("The shaders are told a pause of 12 m is " + radius.ToString("0.0") + " m.");
                 if (told < 0.99f) problems.Add("The notice of a pause is not up a second after it begins.");
                 if (later > 0.01f || Property("_Show") > 0.01f) problems.Add("The notice of a pause is still up " + (PauseModel.NoticeSeconds + PauseModel.NoticeFadeSeconds + 0.5f) + " s after it began.");
                 viewer.Animator.SetBool(On(PauseTool.ThingName), false);
                 Run(1f);
                 if (Property("_Dark") > 0.01f) problems.Add("The dark of a pause outlasts the pause.");
-                text.AppendLine("Pause: " + PauseModel.SmallestRadius + " to " + PauseModel.LargestRadius + " m, resting at 12; the dark stays for as long as it lasts and the notice has gone after " +
+                if (Property("_Billboard") > 0.01f) problems.Add("The sign for those outside a pause outlasts the pause.");
+                text.AppendLine("Pause: " + PauseModel.SmallestRadius + " to " + PauseModel.LargestRadius + " m, resting at 12; the dark comes on over " + PauseTool.DarkSeconds +
+                                " s (" + coming.ToString("0.00") + " at 0.6 s) and stays for as long as it lasts, the sign for those outside likewise, and the notice has gone after " +
                                 (PauseModel.NoticeSeconds + PauseModel.NoticeFadeSeconds) + " s");
+            }
+        }
+
+        /// <summary>
+        /// Block obnoxious effects: switched on, it fades in over its time on
+        /// a viewer's client and its bounds open; switched off, it fades out
+        /// and they close; flicked off and on, it never jumps.
+        /// </summary>
+        private static void Blocking(GameObject prefab, AnimatorController controller, StringBuilder text, List<string> problems)
+        {
+            var grid = new WorldGrid(512f);
+            using (var viewer = new Client(prefab, controller, BusPrefix, false, false))
+            {
+                var holder = viewer.Instance.transform.Find(BlockerTool.RendererName);
+                var cover = holder != null ? holder.GetComponent<SkinnedMeshRenderer>() : null;
+                var reach = viewer.Instance.transform.Find("Blocker Reach");
+                if (cover == null || reach == null)
+                {
+                    problems.Add("The kit has no " + BlockerTool.RendererName + ".");
+                    return;
+                }
+
+                if (cover.GetComponent<WirenookApart>() == null) problems.Add("The effect blocker is not marked apart from the figure; hiding the wearer would hide it.");
+                if (cover.GetComponent<WirenookPcOnly>() == null) problems.Add("The effect blocker uses a shader of this package's own and is not marked PC-only.");
+                var queues = cover.sharedMaterials.Select(material => material.renderQueue).ToArray();
+                if (!queues.SequenceEqual(new[] { BlockerTool.GrabQueue, BlockerTool.CoverQueue }))
+                    problems.Add("The effect blocker's materials are at render queues " + string.Join(", ", queues) + "; they should be " + BlockerTool.GrabQueue + " and " + BlockerTool.CoverQueue + ".");
+
+                float Fade()
+                {
+                    var block = new MaterialPropertyBlock();
+                    cover.GetPropertyBlock(block);
+                    return block.HasFloat("_Fade") ? block.GetFloat("_Fade") : 0f;
+                }
+
+                var previous = 0f;
+                var biggest = 0f;
+                void Run(float seconds)
+                {
+                    for (var elapsed = 0f; elapsed < seconds; elapsed += Step)
+                    {
+                        viewer.Advance(grid);
+                        var now = Fade();
+                        biggest = Mathf.Max(biggest, Mathf.Abs(now - previous));
+                        previous = now;
+                    }
+                }
+
+                var on = BlockerTool.On(Prefix);
+                Run(0.5f);
+                var resting = Fade();
+                var restingScale = reach.localScale.x;
+                viewer.Animator.SetBool(on, true);
+                Run(0.6f);
+                var coming = Fade();
+                Run(BlockerTool.FadeSeconds);
+                var full = Fade();
+                var openScale = reach.localScale.x;
+                viewer.Animator.SetBool(on, false);
+                Run(0.6f);
+                var going = Fade();
+                // Flicked on again while it is still going: it finishes going first, then comes back.
+                viewer.Animator.SetBool(on, true);
+                Run(BlockerTool.FadeSeconds * 2f + 0.5f);
+                var back = Fade();
+                viewer.Animator.SetBool(on, false);
+                Run(BlockerTool.FadeSeconds + 0.5f);
+                var gone = Fade();
+                var closedScale = reach.localScale.x;
+
+                if (resting > 0.001f || restingScale > 0.01f) problems.Add("The effect blocker is not at rest before it is switched on (fade " + resting.ToString("0.00") + ", scale " + restingScale.ToString("0.000") + ").");
+                if (coming < 0.05f || coming > 0.95f) problems.Add("The effect blocker is at " + coming.ToString("0.00") + " 0.6 s after it is switched on; it should be on its way in.");
+                if (full < 0.99f || Mathf.Abs(openScale - 1f) > 0.01f) problems.Add("The effect blocker is at " + full.ToString("0.00") + " (scale " + openScale.ToString("0.00") + ") once its fade is done.");
+                if (going < 0.05f || going > 0.95f) problems.Add("The effect blocker is at " + going.ToString("0.00") + " 0.6 s after it is switched off; it should be on its way out.");
+                if (back < 0.99f) problems.Add("The effect blocker, flicked off and on again, is at " + back.ToString("0.00") + "; it should be back on.");
+                if (gone > 0.001f || closedScale > 0.01f) problems.Add("The effect blocker is not back at rest after it is switched off (fade " + gone.ToString("0.00") + ", scale " + closedScale.ToString("0.000") + ").");
+                // A jump is a change much larger than a fade makes in one step of the check.
+                var largestStep = Step / BlockerTool.FadeSeconds * 2.5f;
+                if (biggest > largestStep) problems.Add("The effect blocker jumped by " + biggest.ToString("0.00") + " in one step; it should only ever fade.");
+                text.AppendLine("Effect blocker: fades in over " + BlockerTool.FadeSeconds + " s (" + coming.ToString("0.00") + " at 0.6 s) and out likewise (" + going.ToString("0.00") +
+                                " at 0.6 s), largest step " + biggest.ToString("0.000") + "; flicked off and on, it finishes going first, then comes back");
             }
         }
 
@@ -682,7 +771,7 @@ namespace Wirenook.AdventureTools.Editor
             List<(string name, int slot, bool atFeet)> things, StringBuilder text, List<string> problems)
         {
             var grid = new WorldGrid(512f);
-            var member = CircleNames.Seen(PresenceModel.BackstageCircle);
+            var member = PresenceModel.ViewerWho;
             var kinds = new[] { (name: "the wearer", local: true, backstage: false), (name: "someone backstage", local: false, backstage: true), (name: "a stranger", local: false, backstage: false) };
             var zone = things.First(thing => !thing.atFeet);
             var cases = 0;
@@ -690,7 +779,7 @@ namespace Wirenook.AdventureTools.Editor
             {
                 using (var client = new Client(prefab, controller, BusPrefix, who.local, false))
                 {
-                    client.Animator.SetBool(member, who.backstage);
+                    client.Animator.SetFloat(member, who.backstage ? PresenceModel.LevelValue(1) : 0f);
                     void Expect(string path, bool shown, string what)
                     {
                         cases++;

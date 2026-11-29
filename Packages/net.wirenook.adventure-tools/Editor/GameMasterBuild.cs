@@ -88,7 +88,7 @@ namespace Wirenook.AdventureTools.Editor
         /// <summary>The whole kit, in menu order.</summary>
         public static List<IStageTool> Kit() => new List<IStageTool>
         {
-            new DiceTool(), new PauseTool(), new ZoneTool(), new PointerTool(), new PortalTool(), new KeyTool(), new AfflictTool(),
+            new DiceTool(), new PauseTool(), new BlockerTool(), new ZoneTool(), new PointerTool(), new PortalTool(), new KeyTool(), new AfflictTool(),
         };
 
         /// <summary>A material this file generates, by its path.</summary>
@@ -282,7 +282,13 @@ namespace Wirenook.AdventureTools.Editor
             card.SetFloat("_Rows", (float)spec["rows"]);
             card.SetFloat("_Index", 0f);
             card.SetFloat("_Show", 0f);
+            card.SetFloat("_Billboard", 0f);
+            card.SetFloat("_BillboardHeight", PauseTool.BillboardHeight);
+            card.SetFloat("_BillboardSize", PauseTool.BillboardWidth);
+            card.SetFloat("_BillboardGrowth", PauseTool.BillboardGrowth);
             EditorUtility.SetDirty(card);
+
+            BlockerTool.Materials();
 
             var trailShader = Shader.Find("Wirenook/Glow Trail");
             var trail = AssetFolders.LoadOrCreate(TrailMaterial, () => new Material(trailShader));

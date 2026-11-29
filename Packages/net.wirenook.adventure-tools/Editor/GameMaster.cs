@@ -134,7 +134,7 @@ namespace Wirenook.AdventureTools.Editor
         /// says so. The one place it is written: the name has changed
         /// before and may again.
         /// </summary>
-        public const string Role = "Director";
+        public const string Role = "Tragedian";
 
         /// <summary>The object every platform's mesh is drawn by, directly under the root.</summary>
         public const string SolidName = "Stage Mesh";
@@ -196,12 +196,12 @@ namespace Wirenook.AdventureTools.Editor
         }
 
         /// <summary>
-        /// The people behind the scenes, where the avatar also carries the
-        /// backstage circle (presence brings it), and the wearer. On an
-        /// avatar without the circle, the wearer alone.
+        /// The people behind the scenes, where the avatar also carries
+        /// presence, which tells each copy of it whether its viewer is a
+        /// tragedian; and the wearer. On an avatar without presence, the
+        /// wearer alone.
         /// </summary>
-        public static Audience Backstage =>
-            Audience.WhenTrue(Wirenook.SelectiveAnimation.Core.CircleNames.Seen(PresenceModel.BackstageCircle)).Or(Audience.Wearer);
+        public static Audience Backstage => Presence.BackstageHere;
 
         /// <summary>Keeps the stage's bounds whole while a clip shows something; see <see cref="Stage.KeepDrawn"/>.</summary>
         public void KeepDrawn(ClipBuilder clip) => Stage.KeepDrawn(clip);

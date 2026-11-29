@@ -14,11 +14,6 @@
       "icon": "away"
     },
     {
-      "id": "Initiative",
-      "label": "Roll for\ninitiative",
-      "icon": "dice"
-    },
-    {
       "id": "Your turn",
       "label": "Your\nturn",
       "icon": "target"

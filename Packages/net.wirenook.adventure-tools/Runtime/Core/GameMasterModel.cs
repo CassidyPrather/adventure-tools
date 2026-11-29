@@ -195,7 +195,7 @@ namespace Wirenook.AdventureTools.Core
         /// <summary>Bits the count travels as.</summary>
         public const int CountBits = 2;
 
-        /// <summary>Seconds a director's hand has to rest on the character to add one, or on the marks over their head to take one off.</summary>
+        /// <summary>Seconds a tragedian's hand has to rest on the character to add one, or on the marks over their head to take one off.</summary>
         public const float TouchSeconds = 0.8f;
 
         /// <summary>Seconds it has to rest on the marks to take all of them off.</summary>

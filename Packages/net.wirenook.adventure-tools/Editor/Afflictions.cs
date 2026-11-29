@@ -17,7 +17,7 @@ using Wirenook.SelectiveAnimation.Editor;
 namespace Wirenook.AdventureTools.Editor
 {
     /// <summary>
-    /// The director's half of the affliction tracker: a hand that, while it
+    /// The tragedian's half of the affliction tracker: a hand that, while it
     /// is armed from the menu, gives or takes afflictions by touch. It is a
     /// tool of the kit, because whoever directs is the one who works a
     /// character's tracker (<see cref="Afflictions"/>).
@@ -89,7 +89,7 @@ namespace Wirenook.AdventureTools.Editor
     /// stroke is struck through the row. What each
     /// affliction was is not recorded: the marks are marks.
     ///
-    /// It is worked by the director, by touch (<see cref="AfflictTool"/>):
+    /// It is worked by the tragedian, by touch (<see cref="AfflictTool"/>):
     ///
     ///   a hand resting on the character's body   adds one
     ///   a hand resting on the marks              takes one off
@@ -98,7 +98,7 @@ namespace Wirenook.AdventureTools.Editor
     /// Each wants the hand to stay (<see cref="AfflictionModel.TouchSeconds"/>,
     /// <see cref="AfflictionModel.ClearSeconds"/>): a brush in passing is
     /// nothing. While a hand is on, the marks throb for everyone, so the
-    /// director sees the touch has been felt; when the count changes, a
+    /// tragedian sees the touch has been felt; when the count changes, a
     /// mark pops in or out with a sound heard from the character.
     ///
     /// The wearer's own menu can add, take off and clear as well, to put a
@@ -116,7 +116,7 @@ namespace Wirenook.AdventureTools.Editor
         public const string MeshPath = Package + "/Generated/afflictions.asset";
         public const string FeatureId = "afflictions";
 
-        /// <summary>The tag a director's hand sends and the tracker feels.</summary>
+        /// <summary>The tag a tragedian's hand sends and the tracker feels.</summary>
         public const string TouchTag = "Wirenook/Affliction";
 
         public const string Shown = "WN/Afflictions";
@@ -197,7 +197,7 @@ namespace Wirenook.AdventureTools.Editor
                 // An avatar that has these swatches on its own texture draws the marks from it, in its own material slot.
                 FeaturePrefab.Ensure<WirenookPaletteDrawn>(drawn.gameObject);
 
-                // Felt on the wearer's client only: where a director's hand rests.
+                // Felt on the wearer's client only: where a tragedian's hand rests.
                 var body = FeaturePrefab.Child(root, "Body Feel");
                 FeaturePrefab.AttachToBone(body, HumanBodyBones.Chest);
                 Receiver(body, 0.26f, BodyFelt);
@@ -293,7 +293,7 @@ namespace Wirenook.AdventureTools.Editor
                 if (count != 0) numbers[count].To(numbers[0]).IfTrue("IsLocal").Equal(Command, Wipe);
             }
 
-            // What asks for a step: the wearer's own menu, or a director's
+            // What asks for a step: the wearer's own menu, or a tragedian's
             // hand that has stayed long enough. Every way in waits for its
             // cause to be let go of before the next is heard.
             var asking = fx.Layer("Afflictions Ask");

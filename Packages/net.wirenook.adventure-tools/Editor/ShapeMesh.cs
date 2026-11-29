@@ -216,14 +216,19 @@ namespace Wirenook.AdventureTools.Editor
         /// belongs. Each corner's UV says which corner it is, (0, 0) the
         /// bottom left.
         /// </summary>
-        public ShapeMesh Corners(Vector3 at)
+        /// <param name="facing">
+        /// The corners' normal, which a shader may read as a flag: up for a
+        /// card, down for something else drawn from the same point
+        /// (Shaders/WirenookStageNotice draws a sign for those outside).
+        /// </param>
+        public ShapeMesh Corners(Vector3 at, Vector3? facing = null)
         {
             var colour = _colour;
             var first = _positions.Count;
             foreach (var corner in new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f) })
             {
                 _colour = corner;
-                Vertex(at, Vector3.up);
+                Vertex(at, facing ?? Vector3.up);
             }
 
             _colour = colour;

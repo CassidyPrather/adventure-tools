@@ -32,6 +32,13 @@ namespace Wirenook.AdventureTools.Editor
 
         public string FeatureId;
         public string FeatureLabel;
+
+        /// <summary>
+        /// The card stands apart from the wearer's figure (WirenookApart):
+        /// shown to everyone who has the avatar loaded, whether or not the
+        /// wearer is, as a game master narrating unseen needs.
+        /// </summary>
+        public bool Apart;
     }
 
     /// <summary>
@@ -65,7 +72,7 @@ namespace Wirenook.AdventureTools.Editor
             FeatureLabel = "Screen notices",
         };
 
-        /// <summary>The notices for running a scene: "Scene starts", "Roll for initiative" and so on.</summary>
+        /// <summary>The notices for running a scene: "Scene starts", "Your turn" and so on.</summary>
         public static readonly NoticeSet Roleplay = new NoticeSet
         {
             Spec = Package + "/Textures/notices-roleplay.json",
@@ -78,6 +85,7 @@ namespace Wirenook.AdventureTools.Editor
             Icon = "notice",
             FeatureId = "notice-roleplay",
             FeatureLabel = "Roleplay notices",
+            Apart = true,
         };
 
         public static void Build(NoticeSet set)
@@ -119,6 +127,9 @@ namespace Wirenook.AdventureTools.Editor
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
                 card.SetActive(false);
+                var apart = card.GetComponent<Wirenook.Assets.WirenookApart>();
+                if (set.Apart && apart == null) card.AddComponent<Wirenook.Assets.WirenookApart>();
+                else if (!set.Apart && apart != null) Object.DestroyImmediate(apart);
                 WirenookSounds.Source(root);
 
                 var fx = ControllerBuilder.Rebuild(set.Controller);

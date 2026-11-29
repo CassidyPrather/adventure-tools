@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Who sees and hears whom under presence (net.wirenook.adventure-tools).
+     The source of presence-diagram.png; export with
+     inkscape presence-diagram.svg -o presence-diagram.png -w 2048 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="1152" viewBox="0 0 2048 1152"
+     font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="head" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#e8e6df"/>
+    </marker>
+    <marker id="headGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5fd38a"/>
+    </marker>
+    <marker id="headDim" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#9a98a8"/>
+    </marker>
+    <g id="eye">
+      <circle r="17" fill="none" stroke-width="7"/>
+      <circle r="7"/>
+    </g>
+    <g id="ear">
+      <circle r="6"/>
+      <path d="M 14,-14 A 20,20 0 0 1 14,14 M 22,-22 A 31,31 0 0 1 22,22 M -14,-14 A 20,20 0 0 0 -14,14 M -22,-22 A 31,31 0 0 0 -22,22"
+            fill="none" stroke-width="5.5" stroke-linecap="round"/>
+    </g>
+  </defs>
+
+  <rect width="2048" height="1152" fill="#1b1d28"/>
+
+  <text x="64" y="92" font-size="52" font-weight="bold" fill="#f2efe6">Who sees and hears whom</text>
+  <text x="64" y="138" font-size="26" fill="#a9a7b6">Presence, on the tragedian and the audience. Each viewer's own copy of an avatar decides, from what that viewer is wearing.</text>
+
+  <!-- ============================================================ the three sides -->
+  <rect x="40" y="176" width="1060" height="936" rx="22" fill="#242736"/>
+  <text x="76" y="232" font-size="30" font-weight="bold" fill="#f2efe6">The three sides</text>
+  <text x="76" y="268" font-size="22" fill="#a9a7b6">An arrow points from who sees and hears to who is seen and heard.</text>
+
+  <!-- Tragedians -->
+  <circle cx="300" cy="500" r="128" fill="#3a2f52" stroke="#b48cf0" stroke-width="5"/>
+  <text x="300" y="490" font-size="34" font-weight="bold" fill="#e7dbff" text-anchor="middle">Tragedians</text>
+  <text x="300" y="526" font-size="21" fill="#cdbdf0" text-anchor="middle">backstage, the whole kit</text>
+  <text x="300" y="556" font-size="21" fill="#cdbdf0" text-anchor="middle">load as a ghost</text>
+  <!-- Audience -->
+  <circle cx="840" cy="500" r="128" fill="#20404a" stroke="#59c9e6" stroke-width="5"/>
+  <text x="840" y="490" font-size="34" font-weight="bold" fill="#d5f4fc" text-anchor="middle">Audience</text>
+  <text x="840" y="526" font-size="21" fill="#a9dcea" text-anchor="middle">watching, no kit</text>
+  <text x="840" y="556" font-size="21" fill="#a9dcea" text-anchor="middle">load unseen by players</text>
+  <!-- Players -->
+  <circle cx="570" cy="900" r="118" fill="#433b22" stroke="#d9c27a" stroke-width="5"/>
+  <text x="570" y="892" font-size="34" font-weight="bold" fill="#f6ebc4" text-anchor="middle">Players</text>
+  <text x="570" y="928" font-size="21" fill="#e0d3a2" text-anchor="middle">any other avatar</text>
+
+  <!-- Each side always sees its own -->
+  <path d="M 230,392 C 190,300 290,260 304,372" fill="none" stroke="#5fd38a" stroke-width="5" marker-end="url(#headGreen)"/>
+  <text x="80" y="330" font-size="21" fill="#5fd38a">always</text>
+  <text x="80" y="356" font-size="21" fill="#5fd38a">each other</text>
+  <path d="M 926,402 C 990,300 880,250 840,372" fill="none" stroke="#5fd38a" stroke-width="5" marker-end="url(#headGreen)"/>
+  <text x="960" y="330" font-size="21" fill="#5fd38a">always</text>
+  <text x="960" y="356" font-size="21" fill="#5fd38a">each other</text>
+
+  <!-- Tragedians see the audience: on as it loads -->
+  <path d="M 430,470 L 708,470" fill="none" stroke="#5fd38a" stroke-width="5" marker-end="url(#headGreen)"/>
+  <text x="570" y="438" font-size="22" fill="#5fd38a" text-anchor="middle">"See the audience"</text>
+  <text x="570" y="460" font-size="18" fill="#8fd9aa" text-anchor="middle">on as it loads</text>
+  <!-- The audience sees a tragedian: off as it loads -->
+  <path d="M 708,540 L 430,540" fill="none" stroke="#9a98a8" stroke-width="5" stroke-dasharray="14 10" marker-end="url(#headDim)"/>
+  <text x="570" y="578" font-size="22" fill="#d8d6e2" text-anchor="middle">"Seen by the audience"</text>
+  <text x="570" y="602" font-size="18" fill="#a9a7b6" text-anchor="middle">off as it loads, or shown to everyone</text>
+
+  <!-- Players see a tragedian: by the tragedian's settings -->
+  <path d="M 488,816 L 360,618" fill="none" stroke="#9a98a8" stroke-width="5" stroke-dasharray="14 10" marker-end="url(#headDim)"/>
+  <text x="200" y="720" font-size="22" fill="#d8d6e2">"Shown to" and</text>
+  <text x="200" y="746" font-size="22" fill="#d8d6e2">"Heard by": everyone,</text>
+  <text x="200" y="772" font-size="22" fill="#d8d6e2">no one, or the chosen</text>
+  <!-- Players see the audience: when it says so -->
+  <path d="M 652,816 L 780,618" fill="none" stroke="#9a98a8" stroke-width="5" stroke-dasharray="14 10" marker-end="url(#headDim)"/>
+  <text x="760" y="720" font-size="22" fill="#d8d6e2">"Shown to everyone",</text>
+  <text x="760" y="746" font-size="22" fill="#d8d6e2">"Heard by everyone"</text>
+  <text x="760" y="772" font-size="18" fill="#a9a7b6">off as it loads</text>
+
+  <line x1="76" y1="1050" x2="136" y2="1050" stroke="#5fd38a" stroke-width="5"/>
+  <text x="150" y="1058" font-size="21" fill="#d8d6e2">as it loads</text>
+  <line x1="320" y1="1050" x2="380" y2="1050" stroke="#9a98a8" stroke-width="5" stroke-dasharray="14 10"/>
+  <text x="394" y="1058" font-size="21" fill="#d8d6e2">when its wearer switches it on</text>
+  <text x="76" y="1092" font-size="19" fill="#a9a7b6">"Invisible" hides anyone from everyone but tragedians, whatever else is set.</text>
+
+  <!-- ============================================================ a tragedian's presets -->
+  <rect x="1130" y="176" width="878" height="590" rx="22" fill="#242736"/>
+  <text x="1166" y="232" font-size="30" font-weight="bold" fill="#f2efe6">A tragedian's five presets</text>
+  <text x="1166" y="268" font-size="22" fill="#a9a7b6">Menu: Presence. Backstage always sees and hears.</text>
+
+  <g font-size="22" fill="#d8d6e2">
+    <text x="1166" y="320" font-weight="bold" fill="#a9a7b6">preset</text>
+    <text x="1380" y="320" font-weight="bold" fill="#a9a7b6">players</text>
+    <text x="1580" y="320" font-weight="bold" fill="#a9a7b6">the chosen</text>
+    <text x="1800" y="320" font-weight="bold" fill="#a9a7b6">backstage sees</text>
+    <line x1="1166" y1="336" x2="1980" y2="336" stroke="#3b3f52" stroke-width="2"/>
+
+    <text x="1166" y="384" font-weight="bold" fill="#f2efe6">Everyone</text>
+    <text x="1380" y="384">see, hear</text><text x="1580" y="384">see, hear</text><text x="1800" y="384">as they are</text>
+
+    <text x="1166" y="448" font-weight="bold" fill="#f2efe6">Ghost</text>
+    <text x="1166" y="472" font-size="17" fill="#b48cf0">as it loads</text>
+    <text x="1380" y="448" fill="#7d7b8a">nothing</text><text x="1580" y="448" fill="#7d7b8a">nothing</text><text x="1800" y="448">a spectre</text>
+
+    <text x="1166" y="526" font-weight="bold" fill="#f2efe6">Narrate</text>
+    <text x="1380" y="526">hear</text><text x="1580" y="526">hear</text><text x="1800" y="526">a spectre</text>
+
+    <text x="1166" y="590" font-weight="bold" fill="#f2efe6">Whisper</text>
+    <text x="1380" y="590" fill="#7d7b8a">nothing</text><text x="1580" y="590">hear</text><text x="1800" y="590">a spectre</text>
+
+    <text x="1166" y="654" font-weight="bold" fill="#f2efe6">Appear</text>
+    <text x="1380" y="654" fill="#7d7b8a">nothing</text><text x="1580" y="654">see, hear</text><text x="1800" y="654">an apparition</text>
+  </g>
+  <text x="1166" y="716" font-size="19" fill="#a9a7b6">A spectre: hidden from every player. An apparition: whole, with light over it,</text>
+  <text x="1166" y="742" font-size="19" fill="#a9a7b6">seen by some players, so that being seen by mistake is plain at a glance.</text>
+
+  <!-- ============================================================ the eye and the ear -->
+  <rect x="1130" y="792" width="878" height="320" rx="22" fill="#242736"/>
+  <text x="1166" y="848" font-size="30" font-weight="bold" fill="#f2efe6">Over their heads</text>
+  <text x="1166" y="884" font-size="22" fill="#a9a7b6">Seen only by others with presence: do they see you? Hear you?</text>
+
+  <g transform="translate(1210,960)" fill="#5fd38a" stroke="#5fd38a"><use href="#eye"/><use href="#ear" y="62"/></g>
+  <text x="1250" y="968" font-size="23" fill="#5fd38a">yes</text>
+  <g transform="translate(1440,960)" fill="#f0a64a" stroke="#f0a64a"><use href="#eye"/><use href="#ear" y="62"/></g>
+  <text x="1480" y="968" font-size="23" fill="#f0a64a">if you chose them</text>
+  <g transform="translate(1760,960)" fill="#e8615a" stroke="#e8615a">
+    <use href="#eye"/><line x1="-21" y1="21" x2="21" y2="-21" stroke-width="6"/>
+    <use href="#ear" y="62"/><line x1="-21" y1="83" x2="21" y2="41" stroke-width="6"/>
+  </g>
+  <text x="1800" y="968" font-size="23" fill="#e8615a">no</text>
+  <text x="1166" y="1080" font-size="19" fill="#a9a7b6">Whether you chose them is known on their client alone, so orange is as far as the eye can go.</text>
+</svg>

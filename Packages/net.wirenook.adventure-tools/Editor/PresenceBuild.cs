@@ -24,15 +24,15 @@ namespace Wirenook.AdventureTools.Editor
         /// <summary>The invisible switch: one synced bit, and nothing of the avatar is drawn for anyone else.</summary>
         public const string UnseenPrefab = Prefabs + "/Wirenook Unseen.prefab";
 
-        /// <summary>Presence for someone who starts out seen and heard by all: a game master.</summary>
+        /// <summary>Presence for a tragedian, anyone behind the scenes: it starts out a ghost, seen and heard backstage only.</summary>
         public const string PresencePrefab = Prefabs + "/Wirenook Presence.prefab";
 
-        /// <summary>Presence for someone who starts out a ghost, seen and heard backstage only: a spectator.</summary>
-        public const string GhostPrefab = Prefabs + "/Wirenook Presence (Ghost).prefab";
+        /// <summary>Presence for the audience: seen and heard by the rest of the audience, and by tragedians who watch it.</summary>
+        public const string AudiencePrefab = Prefabs + "/Wirenook Presence (Audience).prefab";
 
         public const string UnseenController = Generated + "/unseen-fx.controller";
         public const string PresenceController = Generated + "/presence-fx.controller";
-        public const string GhostController = Generated + "/presence-ghost-fx.controller";
+        public const string AudienceController = Generated + "/presence-audience-fx.controller";
 
         /// <summary>
         /// What a spectre is drawn with on Android and iOS: VRChat's
@@ -70,11 +70,21 @@ namespace Wirenook.AdventureTools.Editor
         public const string UnseenFeature = "unseen";
         public const string PresenceFeatureId = "presence";
 
-        /// <summary>How a game master starts out.</summary>
-        public static PresenceOptions Plain() => new PresenceOptions();
+        /// <summary>
+        /// How a tragedian starts out: a ghost, seen and heard backstage
+        /// only, watching the audience and not seen by it, and never drawn
+        /// where its animations do not run.
+        /// </summary>
+        public static PresenceOptions TragedianOptions() => new PresenceOptions
+        {
+            Role = PresenceRole.Tragedian, Shown = Reach.Backstage, Heard = Reach.Backstage, SeeAudience = true, ToAudience = false, RestHidden = true,
+        };
 
-        /// <summary>How a spectator starts out: a ghost, and never drawn where its animations do not run.</summary>
-        public static PresenceOptions Ghost() => new PresenceOptions { Shown = Reach.Backstage, Heard = Reach.Backstage, RestHidden = true };
+        /// <summary>How one of the audience starts out: seen and heard by its own side only, and never drawn where its animations do not run.</summary>
+        public static PresenceOptions AudienceOptions() => new PresenceOptions
+        {
+            Role = PresenceRole.Audience, Shown = Reach.Backstage, Heard = Reach.Backstage, RestHidden = true,
+        };
 
         /// <summary>Checks the generated prefabs and animators as far as the editor can; see <see cref="PresenceCheck"/>.</summary>
         [MenuItem("Tools/Wirenook/Adventure Tools/Verify Presence")]
@@ -91,8 +101,9 @@ namespace Wirenook.AdventureTools.Editor
             Circle.Prepare();
             Materials();
             Unseen();
-            PresenceFeature(PresencePrefab, PresenceController, Generated + "/presence-reticle.asset", Generated + "/presence-cues.asset", Plain());
-            PresenceFeature(GhostPrefab, GhostController, Generated + "/presence-ghost-reticle.asset", Generated + "/presence-ghost-cues.asset", Ghost());
+            PresenceFeature(PresencePrefab, PresenceController, Generated + "/presence-reticle.asset", Generated + "/presence-cues.asset",
+                Generated + "/presence-signs.asset", TragedianOptions());
+            PresenceFeature(AudiencePrefab, AudienceController, null, null, Generated + "/presence-audience-signs.asset", AudienceOptions());
             AssetDatabase.SaveAssets();
             Debug.Log("[adventure-tools] Rebuilt the invisible switch and presence.");
         }
@@ -221,11 +232,12 @@ namespace Wirenook.AdventureTools.Editor
             });
         }
 
-        private static void PresenceFeature(string prefabPath, string controllerPath, string reticlePath, string cuesPath, PresenceOptions options)
+        private static void PresenceFeature(string prefabPath, string controllerPath, string reticlePath, string cuesPath, string signsPath,
+            PresenceOptions options)
         {
             FeaturePrefab.Edit(prefabPath, root =>
             {
-                var presence = Presence.Configure(root, options, reticlePath, cuesPath);
+                var presence = Presence.Configure(root, options, reticlePath, cuesPath, signsPath);
                 var fx = ControllerBuilder.Rebuild(controllerPath);
                 presence.AddLayers(fx);
                 fx.Save();

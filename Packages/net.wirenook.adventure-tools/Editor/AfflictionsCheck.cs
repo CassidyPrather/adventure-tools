@@ -20,7 +20,7 @@ namespace Wirenook.AdventureTools.Editor
     /// a viewer's, with the parameter drivers carried out here and the
     /// synced bits copied across. The two receivers are stood in for by
     /// setting what they would say. It proves the counting and the dwell,
-    /// not that a director's hand is felt.
+    /// not that a tragedian's hand is felt.
     /// </summary>
     public static class AfflictionsCheck
     {

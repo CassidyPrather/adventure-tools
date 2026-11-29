@@ -16,7 +16,7 @@
 // the animator sets with the bone's size.
 //
 // _Spare names a stencil value that marks pixels to leave alone: wirenook
-// avatars mark themselves with 128, so the director is never put out with
+// avatars mark themselves with 128, so the tragedian is never put out with
 // the room.
 Shader "Wirenook/Stage Dark"
 {

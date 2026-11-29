@@ -29,6 +29,10 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Billboard: 0
+    - _BillboardGrowth: 0.12
+    - _BillboardHeight: 2.1000001
+    - _BillboardSize: 2.4
     - _Columns: 1
     - _Distance: 1.6
     - _Height: 0.42

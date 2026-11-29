@@ -138,7 +138,7 @@ namespace Wirenook.AdventureTools.Editor
     }
 
     /// <summary>
-    /// The pause: dropped where the director stands, with a radius.
+    /// The pause: dropped where the tragedian stands, with a radius.
     ///
     /// Everyone, on every platform and with the avatar's shaders blocked,
     /// sees a ring on the ground and a pause sign turning over its middle:
@@ -149,13 +149,16 @@ namespace Wirenook.AdventureTools.Editor
     /// world put out: everything beyond the edge of the pause goes dark,
     /// deep enough that only what is inside is left to look at
     /// (Shaders/WirenookStageDark). What is inside stays lit, and so does
-    /// anything that marks itself as a wirenook avatar, the director
+    /// anything that marks itself as a wirenook avatar, the tragedian
     /// first, wherever it stands. They also get a card on their screen
-    /// that says the game is paused (Shaders/WirenookStageNotice), which
-    /// fades after a few seconds and stays away until the next pause.
-    /// Both go by where the viewer's eyes are, worked out in the shader,
-    /// so neither is limited by how far a contact reaches. People outside
-    /// are shown the ring and the sign and nothing else.
+    /// that says "paused" (Shaders/WirenookStageNotice), which fades
+    /// after a few seconds and stays away until the next pause. The dark
+    /// comes on over <see cref="DarkSeconds"/>, so the light never changes
+    /// all at once. People outside are shown the same card as a sign
+    /// standing over the middle, turned to face each of them and larger
+    /// the further off they are, for as long as the pause lasts. All of it
+    /// goes by where the viewer's eyes are, worked out in the shader, so
+    /// none of it is limited by how far a contact reaches.
     ///
     /// Android and iOS draw the ring and the sign and play the sounds: no
     /// shader they allow can darken one side of a boundary and not the
@@ -177,6 +180,16 @@ namespace Wirenook.AdventureTools.Editor
 
         /// <summary>Metres above the ground the point is that a viewer's eyes are measured from.</summary>
         public const float EyeLevel = 1.2f;
+
+        /// <summary>Seconds the dark takes to come on: slowly, so the light never changes all at once.</summary>
+        public const float DarkSeconds = 1.5f;
+
+        /// <summary>Metres above the eye-level point that the sign for those outside stands: over the turning sign.</summary>
+        public const float BillboardHeight = SignHeight + 0.9f - EyeLevel;
+
+        /// <summary>The sign's width in metres up close, and how much wider it is for each metre further off, so it reads across a room.</summary>
+        public const float BillboardWidth = 2.4f;
+        public const float BillboardGrowth = 0.12f;
 
         /// <summary>How far the sounds carry, in metres: as far as the largest pause reaches.</summary>
         public const float Heard = PauseModel.LargestRadius;
@@ -213,7 +226,9 @@ namespace Wirenook.AdventureTools.Editor
             var dark = kit.Effect(GameMasterBuild.Material(GameMasterBuild.DarkMaterial));
             kit.Effects.On(_size).Slot(dark).Shell(12, 24);
             var card = kit.Effect(GameMasterBuild.Material(GameMasterBuild.CardMaterial));
-            kit.Effects.On(_bone).Slot(card).Corners(new Vector3(0f, EyeLevel, 0f));
+            kit.Effects.On(_bone).Slot(card).Corners(new Vector3(0f, EyeLevel, 0f))
+                // The same card, as a sign for the people outside: the shader tells the two apart by the normal.
+                .Corners(new Vector3(0f, EyeLevel, 0f), Vector3.down);
 
             // Heard from the spot itself, and from further off than a cue: it is for the whole table.
             WirenookSounds.Source(_bone.gameObject, shared: false).GetComponent<VRC.SDK3.Avatars.Components.VRCSpatialAudioSource>().Far = Heard;
@@ -252,10 +267,10 @@ namespace Wirenook.AdventureTools.Editor
             var lightPath = _light != null ? kit.Path(_light.transform) : null;
             var states = kit.Stage.Show(fx, "Pause", new[] { kit.Path(_bone) }, thing.Shown, (clip, phase) =>
             {
-                var dark = phase == "appear" ? AnimationCurve.EaseInOut(0f, 0f, PopToggle.AppearSeconds, 1f)
+                var sign = phase == "appear" ? AnimationCurve.EaseInOut(0f, 0f, PopToggle.AppearSeconds, 1f)
                     : phase == "disappear" ? AnimationCurve.EaseInOut(0f, 1f, PopToggle.DisappearSeconds, 0f)
                     : AnimationCurve.Constant(0f, 1f / 60f, phase == "on" ? 1f : 0f);
-                clip.Material<SkinnedMeshRenderer>(effects, "_Dark", dark);
+                clip.Material<SkinnedMeshRenderer>(effects, "_Billboard", sign);
                 if (lightPath != null) clip.Constant(lightPath, typeof(Light), "m_Enabled", phase == "off" ? 0f : 1f);
                 if (phase != "on") return;
                 clip.Curve(signPath, typeof(Transform), "localEulerAnglesRaw.y", AnimationCurve.Linear(0f, 0f, 8f, 360f)).Loop();
@@ -270,6 +285,14 @@ namespace Wirenook.AdventureTools.Editor
                 new Keyframe(told + PauseModel.NoticeFadeSeconds, 0f, 0f, 0f))));
             var silent = fx.Clip("pause card silent", clip => clip.Material<SkinnedMeshRenderer>(effects, "_Show", 0f));
             thing.Shown.Layer(fx, "Pause Card", telling, silent);
+
+            // The dark: it comes on slowly and rests there, as the card's
+            // layer does, and goes as quickly as the ring that carries it.
+            var darkening = fx.Clip("pause dark coming", clip => clip.Material<SkinnedMeshRenderer>(effects, "_Dark",
+                AnimationCurve.EaseInOut(0f, 0f, DarkSeconds, 1f)));
+            var lifting = fx.Clip("pause dark going", clip => clip.Material<SkinnedMeshRenderer>(effects, "_Dark",
+                AnimationCurve.EaseInOut(0f, 1f, PopToggle.DisappearSeconds, 0f)));
+            thing.Shown.Layer(fx, "Pause Dark", darkening, lifting);
             var source = kit.Path(_bone) + "/" + WirenookSounds.SourceName;
             WirenookSounds.PlayOnEnter(states.Appear, source, "pause");
             WirenookSounds.PlayOnEnter(states.Disappear, source, "resume");

@@ -272,11 +272,8 @@ namespace Wirenook.AdventureTools.Editor
                             return;
                         }
 
-                        // A slow breathing glow, so the flame reads as alive.
-                        var breathe = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1.3f, 1.12f), new Keyframe(2.6f, 1f));
-                        for (var key = 0; key < breathe.length; key++) breathe.SmoothTangents(key, 0f);
-                        PopToggle.Scale(clip, glowPath, breathe);
-                        clip.Loop();
+                        // The glow wavers as a flame does, so the flame reads as alive.
+                        Flicker.Add(clip, glowPath, leap: 0.08f, seed: 3);
                     });
 
                 var parameters = new List<ParameterConfig> { FeaturePrefab.SyncedInt(LightParameter) };
