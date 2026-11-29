@@ -63,6 +63,22 @@ namespace Wirenook.AdventureTools.Tests
         }
 
         [Test]
+        public void SpeakingToTheChosenDoesNotSilenceATragedianForTheAudience()
+        {
+            foreach (var label in new[] { "Whisper", "Appear" })
+            {
+                var settings = Tragedian(label);
+                Assert.IsTrue(PresenceModel.Audible(settings, Viewer.InTheAudience), label + ": the audience hears it");
+                Assert.IsTrue(PresenceModel.Audible(settings, NotWatching), label + ": backstage hears it");
+                Assert.IsFalse(PresenceModel.Audible(settings, Viewer.Stranger), label + ": a player not chosen does not");
+                Assert.IsTrue(PresenceModel.Audible(settings, Viewer.Marked), label + ": the chosen do");
+            }
+
+            Assert.AreEqual(Toward.Yes, PresenceModel.HeardByAudience(Tragedian("Whisper")));
+            Assert.AreEqual(Toward.No, PresenceModel.HeardByAudience(Tragedian("Ghost")));
+        }
+
+        [Test]
         public void TheAudienceSeesItselfAndIsNotSeenByPlayers()
         {
             var watcher = Audience();
@@ -165,19 +181,6 @@ namespace Wirenook.AdventureTools.Tests
                 Assert.GreaterOrEqual(values[index] - values[index - 1], 2f * PresenceModel.LevelSlack - 1e-4f);
             Assert.Greater(values[0] - PresenceModel.LevelSlack, PresenceModel.NoBeacon);
             Assert.Less(values[values.Count - 1], 1f);
-        }
-
-        [Test]
-        public void ThreeCuesTravelAsTwoBits()
-        {
-            Assert.AreEqual(3, PresenceModel.Cues.Count);
-            var seen = new System.Collections.Generic.HashSet<int>();
-            for (var cue = 1; cue <= PresenceModel.Cues.Count; cue++)
-            {
-                var bits = (PresenceModel.CueBitLow(cue) ? 1 : 0) + (PresenceModel.CueBitHigh(cue) ? 2 : 0);
-                Assert.AreEqual(cue, bits);
-                Assert.IsTrue(seen.Add(bits));
-            }
         }
     }
 }

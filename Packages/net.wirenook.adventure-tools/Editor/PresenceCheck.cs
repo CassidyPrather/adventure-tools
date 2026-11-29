@@ -320,9 +320,9 @@ namespace Wirenook.AdventureTools.Editor
             var synced = declared.Where(parameter => parameter.syncType != ParameterSyncType.NotSynced && !parameter.localOnly).ToList();
             var bits = synced.Sum(parameter => parameter.syncType == ParameterSyncType.Bool ? 1 : 8);
             text.AppendLine(label + bits + " synced bits (" + string.Join(", ", synced.Select(parameter => parameter.nameOrPrefix)) + ")");
-            var meant = tragedian ? 12 : 2;
+            var meant = tragedian ? 10 : 2;
             if (bits != meant)
-                problems.Add(label + bits + " synced bits; " + (tragedian ? "eight of presence's own and the selector's four" : "two, one for each setting") + " were meant");
+                problems.Add(label + bits + " synced bits; " + (tragedian ? "six of presence's own and the selector's four" : "two, one for each setting") + " were meant");
 
             void Default(string name, float wanted)
             {
@@ -342,8 +342,6 @@ namespace Wirenook.AdventureTools.Editor
                 Default(PresenceModel.SeeAudience, options.SeeAudience ? 1f : 0f);
                 Default(PresenceModel.ToAudience, options.ToAudience ? 1f : 0f);
                 Default(PresenceModel.Preset, PresenceModel.PresetFor(options.Shown, options.Heard));
-                Default(PresenceModel.CueLow, 0f);
-                Default(PresenceModel.CueHigh, 0f);
             }
 
             // The mover of the head.
@@ -382,22 +380,11 @@ namespace Wirenook.AdventureTools.Editor
 
             Transform Find(string name) => prefab.GetComponentsInChildren<Transform>(true).FirstOrDefault(candidate => candidate.name == name);
 
-            // The cues: a tragedian's, a shape each, at rest shown to nobody.
-            foreach (var cue in PresenceModel.Cues)
-            {
-                var shape = Find("Cue " + cue.Label);
-                if (!tragedian)
-                {
-                    if (shape != null) problems.Add(label + "the audience has the cue " + cue.Label);
-                    continue;
-                }
+            // Signals were cut on 2026-11-28: no shape of theirs is left behind.
+            foreach (var gone in new[] { "Cues", "Cue Shapes", "SFX" })
+                if (Find(gone) != null) problems.Add(label + "a " + gone + " is left over from the signals");
 
-                if (shape == null) problems.Add(label + "no shape for the cue " + cue.Label);
-                else if (shape.localScale != Vector3.zero) problems.Add(label + "the cue " + cue.Label + " is shown as the avatar rests");
-                if (WirenookSounds.Get(cue.Sound) == null) problems.Add(label + "no sound " + cue.Sound + " for the cue " + cue.Label);
-            }
-
-            if (!tragedian && prefab.GetComponentsInChildren<AudioSource>(true).Any()) problems.Add(label + "the audience carries an audio source, and has nothing to play");
+            if (prefab.GetComponentsInChildren<AudioSource>(true).Any()) problems.Add(label + "presence carries an audio source, and has nothing to play");
             if (!tragedian && Find("Selector") != null) problems.Add(label + "the audience carries a selector, and has nobody to choose");
 
             // The beacons and the watches, at the world's origin.
@@ -441,7 +428,7 @@ namespace Wirenook.AdventureTools.Editor
 
             // Eight entries is all a menu holds.
             var entries = prefab.transform.Cast<Transform>().Count(child => child.GetComponent<ModularAvatarMenuItem>() != null);
-            var laid = tragedian ? 8 : 4;
+            var laid = tragedian ? 7 : 4;
             if (entries != laid) problems.Add(label + entries + " entries in its menu; it was laid out for " + laid);
         }
 
@@ -534,23 +521,6 @@ namespace Wirenook.AdventureTools.Editor
                             var heardMeant = PresenceModel.LevelDistance(PresenceModel.HeardLevel(settings));
                             if (!Mathf.Approximately(whoAt, whoMeant)) problems.Add(when + "the who beacon stands at " + whoAt + " m, not " + whoMeant + (sees ? " (watching the audience)" : ""));
                             if (!Mathf.Approximately(heardAt, heardMeant)) problems.Add(when + "the heard beacon stands at " + heardAt + " m, not " + heardMeant);
-                        }
-                    }
-
-                    if (!tragedian) continue;
-
-                    // A cue: its shape stands for whoever is backstage and for nobody else.
-                    for (var cue = 0; cue <= PresenceModel.Cues.Count; cue++)
-                    {
-                        rig.Set(PresenceModel.CueLow, PresenceModel.CueBitLow(cue));
-                        rig.Set(PresenceModel.CueHigh, PresenceModel.CueBitHigh(cue));
-                        rig.Run(0.6f);
-                        for (var shape = 1; shape <= PresenceModel.Cues.Count; shape++)
-                        {
-                            var up = rig.Named("Cue " + PresenceModel.Cues[shape - 1].Label).localScale.x > 0.5f;
-                            var meantUp = shape == cue && (viewer.Wearer || viewer.Backstage);
-                            if (up != meantUp)
-                                problems.Add(name + ", cue " + cue + ", for " + viewer + ": the shape of " + PresenceModel.Cues[shape - 1].Label + " is " + (up ? "up" : "not up"));
                         }
                     }
                 }

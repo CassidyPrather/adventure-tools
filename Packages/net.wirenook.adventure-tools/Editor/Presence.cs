@@ -92,10 +92,6 @@ namespace Wirenook.AdventureTools.Editor
     ///              head bone carries nothing can do this
     ///              (<see cref="WirenookFreeHead"/>).
     ///
-    /// A tragedian also sends cues to the people backstage
-    /// (<see cref="PresenceModel.Cues"/>), a shape over the sender's head
-    /// and a sound, which nobody else's client shows or plays.
-    ///
     /// VRChat runs the animator of somebody else's avatar only while one of
     /// its renderers is in view. So a change of who is shown or heard
     /// reaches a viewer when they next have the wearer's place in view.
@@ -122,15 +118,8 @@ namespace Wirenook.AdventureTools.Editor
         public const string ShownLayer = "Presence Shown";
         public const string SpectralLayer = "Presence Spectral";
         public const string HeardLayer = "Presence Heard";
-        public const string CueLayer = "Presence Cue";
         public const string SeesLayer = "Presence Sees You";
         public const string HearsLayer = "Presence Hears You";
-
-        /// <summary>Metres above the head bone a cue stands.</summary>
-        public const float CueHeight = 0.62f;
-
-        /// <summary>Metres from a cue's middle to its corners.</summary>
-        public const float CueSize = 0.1f;
 
         /// <summary>Metres above the head bone the eye stands; the ear is under it.</summary>
         public const float EyeHeight = 0.45f;
@@ -230,26 +219,26 @@ namespace Wirenook.AdventureTools.Editor
         private readonly GameObject _root;
         private readonly string _renderers;
         private readonly string _voice;
-        private readonly string _sound;
         private readonly string _whoBeacon;
         private readonly string _heardBeacon;
-        private readonly List<Transform> _cues = new List<Transform>();
         private readonly Dictionary<Toward, Transform> _eye = new Dictionary<Toward, Transform>();
         private readonly Dictionary<Toward, Transform> _ear = new Dictionary<Toward, Transform>();
 
         private bool Tragedian => Options.Role == PresenceRole.Tragedian;
 
-        private Presence(GameObject root, PresenceOptions options, string reticleMeshPath, string cueMeshPath, string signMeshPath)
+        private Presence(GameObject root, PresenceOptions options, string reticleMeshPath, string signMeshPath)
         {
             _root = root;
             Options = options;
 
             // Laid out differently once: backstage was a circle of selective-animation's,
-            // and the audience (once the ghost) had a selector, cues and the presets.
-            Remove(root, "Circles");
+            // the audience (once the ghost) had a selector, cues and the presets,
+            // and a tragedian had signals (cues over the head, and their sounds),
+            // cut on 2026-11-28 as more than the kit needed.
+            foreach (var name in new[] { "Circles", "Cues", "Cue Shapes", "SFX" }) Remove(root, name);
             if (!Tragedian)
             {
-                foreach (var name in new[] { "Selector", "Cues", "Cue Shapes", "SFX" }) Remove(root, name);
+                Remove(root, "Selector");
                 foreach (var menu in root.transform.Cast<Transform>().Where(child => child.name.StartsWith("Menu ", StringComparison.Ordinal)).ToList())
                     UnityEngine.Object.DestroyImmediate(menu.gameObject);
             }
@@ -266,7 +255,8 @@ namespace Wirenook.AdventureTools.Editor
                 var selected = Selector.Selected;
                 InnerFromBeacons = Audience.Wearer.Or(ViewerBackstage).Or(Audience.WhenTrue(PresenceModel.ToAudience).And(ViewerInAudience));
                 Drawn = shownFew.Not().Or(Inner).Or(shownChosen.And(selected));
-                Heard = heardFew.Not().Or(Inner).Or(heardChosen.And(selected));
+                // The audience hears whatever the chosen hear (PresenceModel.Audible).
+                Heard = heardFew.Not().Or(Inner).Or(heardChosen.And(selected.Or(ViewerInAudience)));
                 Spectral = Inner.And(unseen.Or(shownFew.And(shownChosen.Not())));
                 var forTheChosen = shownFew.And(shownChosen).Or(heardFew.And(heardChosen));
                 Apparent = unseen.Not().And(
@@ -322,41 +312,10 @@ namespace Wirenook.AdventureTools.Editor
             Watch(world, "Who Watch", PresenceModel.WhoTag, PresenceModel.ViewerWho);
             Watch(world, "Heard Watch", PresenceModel.HeardTag, PresenceModel.ViewerHeard);
 
-            // The cues and the eye and ear: shapes over the head, upright
-            // whichever way the head bone's axes point, and seen from every
-            // side: two of each, crossed. Drawn like the selector's reticle,
-            // with what it is drawn with, and so left out wherever that is.
-            if (Tragedian)
-            {
-                var mount = FeaturePrefab.Child(root, "Cues");
-                FeaturePrefab.AttachToBone(mount, HumanBodyBones.Head);
-                mount.GetComponent<ModularAvatarBoneProxy>().attachmentMode = BoneProxyAttachmentMode.AsChildKeepRotation;
-                var shapes = new SkinnedShapes(options.Selector.Paint);
-                for (var index = 0; index < PresenceModel.Cues.Count; index++)
-                {
-                    var cue = FeaturePrefab.Child(mount, "Cue " + PresenceModel.Cues[index].Label);
-                    cue.transform.localPosition = new Vector3(0f, CueHeight, 0f);
-                    // Whole while the mesh is bound to it: a bone at nought binds every vertex to one point.
-                    cue.transform.localScale = Vector3.one;
-                    foreach (var bone in Crossed(cue))
-                    {
-                        switch (index)
-                        {
-                            // Look here: a ring. Hold: a square. Go: a triangle, point up.
-                            case 0: shapes.Arc(bone, "glow-cyan", CueSize * 0.62f, CueSize, segments: 16); break;
-                            case 1: shapes.Arc(bone, "glow-orange", 0f, CueSize, 45f, 360f, 4); break;
-                            default: shapes.Arc(bone, "glow-green", 0f, CueSize, 90f, 360f, 3); break;
-                        }
-                    }
-
-                    _cues.Add(cue.transform);
-                }
-
-                shapes.Build(root, "Cue Shapes", cueMeshPath);
-                foreach (var cue in _cues) cue.localScale = Vector3.zero;
-                _sound = FeaturePrefab.PathTo(root, WirenookSounds.Source(root).transform);
-            }
-
+            // The eye and ear: shapes over the head, upright whichever way
+            // the head bone's axes point, and seen from every side: two of
+            // each, crossed. Drawn like the selector's reticle, with what it
+            // is drawn with, and so left out wherever that is.
             Signs(root, options.Selector.Paint, signMeshPath);
         }
 
@@ -465,13 +424,12 @@ namespace Wirenook.AdventureTools.Editor
 
         /// <summary>
         /// Puts presence on <paramref name="root"/>: for a tragedian the
-        /// selector, the mover of the head, the beacons, the cues and the
-        /// eye and ear; for the audience all of that but the selector and
-        /// the cues. Call <see cref="Circle.Prepare"/> first.
+        /// selector, the mover of the head, the beacons and the eye and ear;
+        /// for the audience all of that but the selector. Call <see cref="Circle.Prepare"/> first.
         /// </summary>
-        public static Presence Configure(GameObject root, PresenceOptions options, string reticleMeshPath, string cueMeshPath, string signMeshPath)
+        public static Presence Configure(GameObject root, PresenceOptions options, string reticleMeshPath, string signMeshPath)
         {
-            return new Presence(root, options, reticleMeshPath, cueMeshPath, signMeshPath);
+            return new Presence(root, options, reticleMeshPath, signMeshPath);
         }
 
         /// <summary>Adds presence's layers, and a tragedian's selector's, to a controller that is merged from the feature's root.</summary>
@@ -492,9 +450,7 @@ namespace Wirenook.AdventureTools.Editor
                     .Bool(PresenceModel.HeardChosen, PresenceModel.WithChosen(Options.Heard))
                     .Bool(PresenceModel.SeeAudience, Options.SeeAudience)
                     .Bool(PresenceModel.ToAudience, Options.ToAudience)
-                    .Bool(PresenceModel.CueLow).Bool(PresenceModel.CueHigh)
-                    .Int(PresenceModel.Preset, PresenceModel.PresetFor(Options.Shown, Options.Heard))
-                    .Int(PresenceModel.Signal);
+                    .Int(PresenceModel.Preset, PresenceModel.PresetFor(Options.Shown, Options.Heard));
             }
 
             fx.Declare(InnerFromBeacons).Declare(Drawn).Declare(Heard).Declare(Spectral);
@@ -556,7 +512,6 @@ namespace Wirenook.AdventureTools.Editor
 
             BeaconLayers(fx);
             SignLayers(fx);
-            if (Tragedian) Cues(fx);
             Controls(fx);
         }
 
@@ -717,77 +672,6 @@ namespace Wirenook.AdventureTools.Editor
             One(HearsLayer, true, _ear);
         }
 
-        // ---------------------------------------------------------------- the cues
-
-        /// <summary>Whoever is backstage, on their own client, while the cue's two bits say this number.</summary>
-        public static Audience CueFor(int cue)
-        {
-            return BackstageHere
-                .And(Bit(PresenceModel.CueLow, PresenceModel.CueBitLow(cue)))
-                .And(Bit(PresenceModel.CueHigh, PresenceModel.CueBitHigh(cue)));
-        }
-
-        /// <summary>
-        /// The cues. On every client, one layer shows the shape of the cue
-        /// the two bits number and plays its sound, where that client's
-        /// owner is backstage; anywhere else it never leaves its rest. On
-        /// the wearer's, another turns a press in the menu into the two
-        /// bits, holds them long enough to be seen, and takes them away.
-        /// </summary>
-        private void Cues(ControllerBuilder fx)
-        {
-            var hidden = AnimationCurve.Constant(0f, 1f / 60f, 0f);
-            var shown = PopToggle.Overshoot(0f, 1f, PopToggle.AppearSeconds);
-            var layer = fx.Layer(CueLayer);
-            var rest = layer.State("Rest", fx.Clip("presence cue none", clip =>
-            {
-                foreach (var cue in _cues) PopToggle.Scale(clip, FeaturePrefab.PathTo(_root, cue), hidden);
-            }));
-            for (var index = 0; index < _cues.Count; index++)
-            {
-                var number = index + 1;
-                var own = index;
-                var up = layer.State(PresenceModel.Cues[index].Label, fx.Clip("presence cue " + PresenceModel.Cues[index].Label.ToLowerInvariant(), clip =>
-                {
-                    for (var other = 0; other < _cues.Count; other++)
-                        PopToggle.Scale(clip, FeaturePrefab.PathTo(_root, _cues[other]), other == own ? shown : hidden);
-                }));
-                WirenookSounds.PlayOnEnter(up, _sound, PresenceModel.Cues[index].Sound);
-                fx.Declare(CueFor(number));
-                rest.To(up).For(CueFor(number));
-                up.To(rest).For(CueFor(number).Not());
-            }
-
-            var send = fx.Layer("Presence Cue Send");
-            var idle = send.State("Idle");
-            var clear = send.State("Clear");
-            clear.Behaviour<VRCAvatarParameterDriver>(driver =>
-            {
-                driver.localOnly = true;
-                driver.parameters = new List<VRC_AvatarParameterDriver.Parameter> { Set(PresenceModel.CueLow, 0f), Set(PresenceModel.CueHigh, 0f) };
-            });
-            clear.To(idle).IfFalse(PresenceModel.CueLow).IfFalse(PresenceModel.CueHigh);
-            var held = fx.Clip("presence cue held", clip => clip.Hold(PresenceModel.CueSeconds));
-            fx.Bool("IsLocal");
-            for (var number = 1; number <= PresenceModel.Cues.Count; number++)
-            {
-                var cue = number;
-                var sending = send.State("Send " + PresenceModel.Cues[cue - 1].Label, held);
-                sending.Behaviour<VRCAvatarParameterDriver>(driver =>
-                {
-                    driver.localOnly = true;
-                    driver.parameters = new List<VRC_AvatarParameterDriver.Parameter>
-                    {
-                        Set(PresenceModel.CueLow, PresenceModel.CueBitLow(cue) ? 1f : 0f),
-                        Set(PresenceModel.CueHigh, PresenceModel.CueBitHigh(cue) ? 1f : 0f),
-                    };
-                });
-                idle.To(sending).Equal(PresenceModel.Signal, cue).IfTrue("IsLocal");
-                // Up for its time, and then for as long as the button is held.
-                sending.To(clear).AfterTime(1f).NotEqual(PresenceModel.Signal, cue);
-            }
-        }
-
         // ---------------------------------------------------------------- the menu's side
 
         /// <summary>
@@ -914,8 +798,8 @@ namespace Wirenook.AdventureTools.Editor
 
         /// <summary>
         /// The feature's expression parameters, a tragedian's selector's
-        /// included. A tragedian syncs eight bits of presence's own (two for
-        /// each setting, the two audience switches and two for the cue) and
+        /// included. A tragedian syncs six bits of presence's own (two for
+        /// each setting and the two audience switches) and
         /// the selector's four; the audience syncs two. The menu's numbers
         /// are the wearer's client's alone, and the rest each client works
         /// out for itself.
@@ -932,10 +816,7 @@ namespace Wirenook.AdventureTools.Editor
                 yield return FeaturePrefab.SyncedBool(PresenceModel.HeardChosen, PresenceModel.WithChosen(Options.Heard));
                 yield return FeaturePrefab.SyncedBool(PresenceModel.SeeAudience, Options.SeeAudience);
                 yield return FeaturePrefab.SyncedBool(PresenceModel.ToAudience, Options.ToAudience);
-                yield return FeaturePrefab.SyncedBool(PresenceModel.CueLow);
-                yield return FeaturePrefab.SyncedBool(PresenceModel.CueHigh);
                 yield return Mine(PresenceModel.Preset, PresenceModel.PresetFor(Options.Shown, Options.Heard));
-                yield return Mine(PresenceModel.Signal, 0);
             }
 
             foreach (var name in new[] { WirenookSignals.Hidden, WirenookSignals.Spectral, WirenookSignals.Muted, InnerParameter,
@@ -961,14 +842,13 @@ namespace Wirenook.AdventureTools.Editor
         /// which the caller makes a submenu of. A tragedian's: the five
         /// presets, each a switch that is lit while it is the one in force;
         /// "Settings", the two settings one by one, lit likewise, and the two
-        /// audience switches; "Choose"; and "Signal", the cues. Eight
-        /// entries, which is as many as a menu holds. The audience's: the
+        /// audience switches; and "Choose". Seven entries. The audience's: the
         /// two settings, two switches each.
         /// </summary>
         public void AddMenu(GameObject folder)
         {
             // Laid out differently once: the settings had a folder of their own, or two.
-            foreach (var gone in new[] { "Menu Shown to", "Menu Heard by", "Menu Custom" }) Remove(folder, gone);
+            foreach (var gone in new[] { "Menu Shown to", "Menu Heard by", "Menu Custom", "Menu Signal" }) Remove(folder, gone);
 
             void Choices(GameObject holder, string says, string parameter, Dictionary<Reach, string> icons, Dictionary<Reach, string> labels)
             {
@@ -1005,15 +885,6 @@ namespace Wirenook.AdventureTools.Editor
             var choose = FeaturePrefab.Child(folder, "Menu Choose");
             FeaturePrefab.MenuFolder(choose, "Choose", "target");
             Selector.AddMenu(choose);
-
-            var signal = FeaturePrefab.Child(folder, "Menu Signal");
-            FeaturePrefab.MenuFolder(signal, "Signal", "ping");
-            for (var index = 0; index < PresenceModel.Cues.Count; index++)
-            {
-                var item = FeaturePrefab.Child(signal, "Menu " + PresenceModel.Cues[index].Label);
-                FeaturePrefab.MenuButton(item, PresenceModel.Cues[index].Label, PresenceModel.Cues[index].Icon, PresenceModel.Signal, index + 1);
-                Local(item);
-            }
         }
 
         private static void Local(GameObject holder)

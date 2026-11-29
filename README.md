@@ -226,7 +226,7 @@ people who watch one, and it comes in two, one for each side:
   steps out to speak to one player, plays a part, or is there for
   everyone. `Wirenook Presence` is theirs, and nothing of it is held back.
 - **The audience** watches. `Wirenook Presence (Audience)` is theirs: no
-  choosing and no signals, just being seen by each other and not by the
+  choosing, just being seen by each other and not by the
   players.
 
 ![Who sees and hears whom](Documentation~/presence-diagram.png)
@@ -241,11 +241,11 @@ the beacons it now rests on have not run in VRChat.
 
 | Prefab | Loads as | Synced bits | What counts for rank |
 | --- | --- | --- | --- |
-| `Wirenook Presence` | a tragedian, as a ghost: seen and heard backstage only, watching the audience, not seen by it, undrawn as it rests | 12 | 2 raycasts, 6 constraints, 2 contacts, 1 audio source; on PC the reticle's, the cues' and the eye and ear's shapes, joined to the avatar's mesh |
+| `Wirenook Presence` | a tragedian, as a ghost: seen and heard backstage only, watching the audience, not seen by it, undrawn as it rests | 10 | 2 raycasts, 6 constraints, 2 contacts; on PC the reticle's and the eye and ear's shapes, joined to the avatar's mesh |
 | `Wirenook Presence (Audience)` | one of the audience: seen and heard by the audience and by tragedians who watch it, undrawn as it rests | 2 | 4 constraints, 2 contacts; on PC the eye and ear's shapes |
 
-A tragedian's twelve bits are eight of presence's own (two for each
-choice, one for each audience switch, two for a [signal](#signals)) and
+A tragedian's ten bits are six of presence's own (two for each choice,
+one for each audience switch) and
 the selector's four (aim, mark, unmark, clear). The audience's two are one
 for each choice.
 
@@ -280,6 +280,11 @@ Each of "Shown to" and "Heard by" is one of:
   chosen is held on each viewer's own client, and is lost when their
   copy of your avatar reloads).
 
+**Speaking to the chosen never silences you for the audience.** While
+"Heard by" is the chosen, the audience hears you too, as it would if you
+were heard by everyone: whatever you say to a player is part of the
+scene they are watching. It does not change who sees you.
+
 Five pairs are presets, and **a tragedian loads as a Ghost**:
 
 | Preset | Shown to | Heard by | For |
@@ -293,14 +298,14 @@ Five pairs are presets, and **a tragedian loads as a Ghost**:
 **The menu shows what is on.** Menu ▸ Presence has the five presets, each
 a switch that stays lit while its pair is the one in force, however it
 came to be; "Settings", with "Shown to" and "Heard by" as six switches of
-which one of each is lit, and the two audience switches; "Choose"; and
-"Signal". A pair that is no preset leaves every preset dark.
+which one of each is lit, and the two audience switches; and "Choose".
+A pair that is no preset leaves every preset dark.
 
 ### The audience's two choices
 
 Menu ▸ Presence has "Shown to everyone" or "Shown to the audience", and
 "Heard by everyone" or "Heard by the audience". It loads shown to and
-heard by the audience. The audience has nobody to choose and no signals.
+heard by the audience. The audience has nobody to choose.
 
 ### What a viewer gets
 
@@ -343,20 +348,8 @@ So a tragedian standing among players can look at another tragedian, or
 at someone in the audience, and know what they get of them, without
 asking. The answers are the ones the other person's client reaches (the
 checks hold the two against each other for every pair of settings). On
-Android and iOS they are left out, like the cues: they are drawn with the
+Android and iOS they are left out, like the reticle: they are drawn with the
 reticle's material, which the mobile ranks have no slot for.
-
-### Signals
-
-Menu ▸ Presence ▸ Signal has three cues for the people backstage: **Look
-here** (a cyan ring), **Hold** (an orange square) and **Go** (a green
-triangle). A press stands the shape over the sender's head for two and a
-half seconds, or for as long as it is held, and plays a short sound, on
-the client of every tragedian, the sender's included. On anyone else's
-client, the audience's too, nothing at all happens: no shape, no sound.
-Two synced bits carry the cue's number. The shapes are drawn like the
-selector's reticle, so they are left out of Android and iOS builds there;
-the sound plays everywhere.
 
 ### How each copy knows who is looking
 
@@ -440,7 +433,7 @@ tragedians and the wearer, for something only backstage should see, and
 whatever the avatar draws is hidden with it. They are for what is not a
 renderer, as the real lights do it.
 
-`Presence.Configure(root, options, reticleMeshPath, cueMeshPath, signMeshPath)`
+`Presence.Configure(root, options, reticleMeshPath, signMeshPath)`
 puts presence on a prefab of your own: `PresenceOptions` has the side,
 what it loads as, whether it rests undrawn and the selector's options.
 
@@ -456,8 +449,8 @@ Checked in the editor (`Tools > Wirenook > Adventure Tools > Verify Presence`):
   audience or not; one of the audience; a player; each of those chosen)
   under every way the settings can stand, and what they do is held
   against the model: what they tell the invisible switch, how much of a
-  spectre, whether the head is moved and never the wearer's own, which
-  cue's shape stands for whom, where the wearer's own beacons stand, and
+  spectre, whether the head is moved and never the wearer's own, where the
+  wearer's own beacons stand, and
   what the eye and the ear say for every level a viewer's beacons can
   stand at.
 - **The invisible switch** played for the wearer, a stranger, and a
@@ -469,8 +462,8 @@ Checked in the editor (`Tools > Wirenook > Adventure Tools > Verify Presence`):
 - **The wiring**: the synced bits, the defaults each prefab loads with,
   the head's mover (inactive at rest, far enough), the beacons (local
   only, at the origin) and the watches (every client's, by nearness, not
-  their own avatar's), the mobile spectre's shader, the cues' shapes and
-  sounds, the eye and the ear hidden at rest.
+  their own avatar's), the mobile spectre's shader, the eye and the ear
+  hidden at rest.
 - **In a build** (cass-avatar's `verify`): the switch's layer reaches
   every slot of every renderer the optimiser left, by its material and
   never by switching it off; some renderer of the figure's size stays on
@@ -511,19 +504,17 @@ every platform, where the avatar has the dial for one.
 | Portal | Portal ▸ | A door, and where it leads: a second spot, or you. | 2 of the stage's |
 | Skeleton key | Key ▸ | Sends any one of VRChat's nineteen trait tags, and shows which it feels. PC only. | 9 |
 | Roleplay notices | Say ▸ | Seven cards for a table ("Scene starts", "Your turn", ...). PC only. | 8 |
-| Afflicting hand | Afflicting hand | Arms the pointing hand to work a character's [affliction tracker](#the-affliction-tracker) by touch. | 1 |
 | The stage | Clear all | Sets all of the above down in the world, in the same place and facing the same way for everyone, and carries a value for each thing (the sizes). | 73 |
 
-125 synced bits in all, of the 256 an avatar may have. The four sizes
+124 synced bits in all, of the 256 an avatar may have. The four sizes
 ride the bus for eight bits between them, and the headings of all six
 things for eight more (below). What it costs in
-rank, on PC: one raycast, 21 contacts that count (the key's and the
-afflicting hand's) and 9 that run on the wearer's client alone, 19
+rank, on PC: one raycast, 20 contacts that count (the key's) and 9 that run on the wearer's client alone, 19
 constraints, one station, four audio sources, two skinned meshes with
 five material slots between them, a trail and the notices' card, and
 about 11,700 triangles, of which half are the shapes only PC draws. On
 Android and iOS it is one skinned mesh in one material, about 6,000
-triangles, one raycast and one contact (the afflicting hand's). On the `meta` avatar of
+triangles, one raycast and no contact. On the `meta` avatar of
 [cass-avatar](https://github.com/CassidyPrather/cass-avatar), with
 presence, flight and a seat as well, that comes to Medium on every
 platform.
@@ -758,46 +749,6 @@ senders and one is on. Android and iOS allow eight contacts before an
 avatar is ranked Poor, so mobile builds leave the contacts and the menu
 entry out.
 
-### The affliction tracker
-
-`Wirenook Afflictions` is not part of the kit: it goes on a character's
-avatar, a player's or an actor's, for a game in which a character can
-take three afflictions and is then out. Three marks float in a row over
-the wearer's head, facing the way the wearer faces and filling from the
-left as someone in front sees them, and with all three one stroke is
-struck through the row. What each affliction was is not recorded: the marks
-are marks. It is shown to everyone while "Shown" is on.
-
-It is worked by the tragedian, by touch. With "Afflicting hand" on in the
-kit, the pointing hand carries a sender and a red bead about the wrist
-that everyone sees:
-
-| Where the hand rests | For how long | What it does |
-| --- | --- | --- |
-| On the character's chest | 0.8 s | Adds one (no more than three) |
-| On the marks | 0.8 s | Takes one off |
-| On the marks, kept there | 2.5 s | Takes them all off |
-
-A brush in passing does nothing, and a hand that stays adds one and no
-more until it is taken away. While a hand is on, the marks throb for
-everyone; when the count changes, a mark pops in with a thud or out
-with a pop, heard from the character. The wearer's own menu has "Add
-one", "Take one off" and "Clear" as well, to put a mistake right.
-
-It costs four synced bits (shown, the count, a hand is on), two
-receivers that run on the wearer's client alone and so count for
-nothing, one constraint, and about 200 triangles joined to the avatar's
-own mesh. Its marks are drawn in three swatches of the wirenook palette
-(`ink`, `grey-light`, `glow-red`). An avatar whose root says where those
-are on its own texture (`WirenookSwatches`, net.wirenook.assets) has the
-marks drawn from it, in its own material, so they cost no material slot;
-the robot of cass-avatar paints them into its atlas for that, and wears
-the tracker at no cost in rank on any platform. On any other avatar the
-marks keep the palette's material, which is a slot of their own: on
-Android and iOS one slot more can be a rank.
-
-The count is not kept when the wearer changes avatar.
-
 ### A kit for one module
 
 The kit is a list of tools, and a game master made for one module is the
@@ -906,10 +857,6 @@ times a second (world-sync's check does the standing-in):
 - **At a desk.** The desktop kit has no button and no wrist's receiver;
   its dial turns the thing from facing the wearer once round, and "Set
   down" places it.
-- **The affliction tracker** (`Verify Afflictions`): a hand that stays
-  0.8 s adds one and no more, three is out, a hand on the marks takes one
-  off and after 2.5 s all of them, a brush does nothing, a switched-off
-  tracker feels nothing, and the menu does the same as hands.
 - **What it carries**: the counts above, and that nothing every platform
   draws is skinned to a bone mobile builds leave out.
 - **The sizes on the bus**, by world-sync's check: every slot's value
@@ -953,8 +900,6 @@ Not checked, because only a client can. For each, what to do to find out:
   the white), and that turning the pointing hand over turns the mark.
   This rests on a contact receiver reading another sender's position in
   its own turned axes.
-- **Afflictions.** With a friend wearing the tracker: rest the armed hand
-  on their chest for a second, then on the marks.
 - **The portal.** That a station whose arrival point is far from its
   collider takes a traveller there, as the catch-up portal of
   avatar-stations also assumes.

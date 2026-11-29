@@ -127,9 +127,9 @@ namespace Wirenook.AdventureTools.Editor
 
             if (raycasts != 1) problems.Add("The kit has " + raycasts + " raycasts; the pointer and the stage share one.");
             if (stations != 1) problems.Add("The kit has " + stations + " stations; the portal is one.");
-            if (counted != KeyModel.Traits.Count + 2)
+            if (counted != KeyModel.Traits.Count + 1)
                 problems.Add("The kit has " + counted + " contacts that count for rank; the key's " + KeyModel.Traits.Count +
-                             " senders and one receiver, and the afflicting hand's one sender, are all there should be.");
+                             " senders and one receiver are all there should be.");
             if (prefab.GetComponentsInChildren<WirenookHandClaim>(true).Length > 0)
                 problems.Add("Something in the kit still takes a hand's pose for a button: setting down is done with a push now, not a fist.");
 
@@ -143,11 +143,13 @@ namespace Wirenook.AdventureTools.Editor
             var effects = prefab.transform.Find(GameMaster.EffectsName);
             if (effects != null && effects.GetComponent<WirenookPcOnly>() == null)
                 problems.Add(GameMaster.EffectsName + " is drawn with shaders of this package's own and is not marked PC-only.");
-            // Android and iOS allow eight contacts at Medium, and the avatar has others: the kit keeps to the one a tragedian cannot do without.
+            // Android and iOS allow eight contacts at Medium, and the avatar has others: the kit brings none.
             var everywhere = contacts.Where(contact => !contact.localOnly && contact.GetComponentInParent<WirenookPcOnly>(true) == null).ToList();
-            if (everywhere.Count > 1)
+            if (everywhere.Count > 0)
                 problems.Add(everywhere.Count + " contacts count for rank on Android and iOS (" + string.Join(", ", everywhere.Select(contact => contact.name)) +
-                             "); only the afflicting hand's sender should.");
+                             "); none should.");
+            if (prefab.transform.Find("Afflict") != null || prefab.transform.Find("Menu Afflict") != null)
+                problems.Add("The afflicting hand, cut on 2026-11-28, is still in the kit.");
 
             foreach (var mesh in meshes)
             {

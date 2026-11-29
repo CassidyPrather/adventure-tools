@@ -146,21 +146,6 @@ namespace Wirenook.AdventureTools.Core
         }
     }
 
-    /// <summary>A cue sent to the people behind the scenes: what the menu calls it, its picture and its sound.</summary>
-    public readonly struct PresenceCue
-    {
-        public string Label { get; }
-        public string Icon { get; }
-        public string Sound { get; }
-
-        public PresenceCue(string label, string icon, string sound)
-        {
-            Label = label;
-            Icon = icon;
-            Sound = sound;
-        }
-    }
-
     /// <summary>
     /// Presence: who sees the wearer and who hears them, decided on each
     /// viewer's own client from what that client knows. This is the whole
@@ -211,15 +196,6 @@ namespace Wirenook.AdventureTools.Core
         /// <summary>Synced bool, a tragedian's: seen and heard by the audience as backstage is. Off as it loads.</summary>
         public const string ToAudience = "Presence/ToAudience";
 
-        /// <summary>The cue being pressed in the menu, from 1; 0 when none is. The menu's, never synced.</summary>
-        public const string Signal = "Presence/Signal";
-
-        /// <summary>Two synced bools that together number the cue being sent, from 1; both false when none is.</summary>
-        public const string CueLow = "Presence/CueLow";
-
-        /// <summary>The second of them.</summary>
-        public const string CueHigh = "Presence/CueHigh";
-
         /// <summary>
         /// Float, each client's own: how near the viewer's "who" beacon is,
         /// from a contact receiver. 0 where the viewer carries no presence.
@@ -237,27 +213,6 @@ namespace Wirenook.AdventureTools.Core
 
         /// <summary>Metres: the receivers' radius. A beacon this far from the origin reads nought.</summary>
         public const float BeaconReach = 1f;
-
-        /// <summary>Seconds a cue stays up once it is sent.</summary>
-        public const float CueSeconds = 2.5f;
-
-        /// <summary>
-        /// The cues one person behind the scenes can send the others. Only
-        /// they see and hear one; on anyone else's client nothing happens.
-        /// Three, which is what two bits number.
-        /// </summary>
-        public static readonly IReadOnlyList<PresenceCue> Cues = new[]
-        {
-            new PresenceCue("Look here", "ping", "ping"),
-            new PresenceCue("Hold", "pause", "click"),
-            new PresenceCue("Go", "run", "chime"),
-        };
-
-        /// <summary>The first of the two synced bits a cue's number travels as.</summary>
-        public static bool CueBitLow(int cue) => (cue & 1) != 0;
-
-        /// <summary>The second.</summary>
-        public static bool CueBitHigh(int cue) => (cue & 2) != 0;
 
         /// <summary>
         /// How much of the spectre's light is laid over someone drawn as an
@@ -329,8 +284,15 @@ namespace Wirenook.AdventureTools.Core
         public static bool Seen(PresenceSettings wearer, Viewer viewer) =>
             Drawn(wearer, viewer) && (!wearer.Unseen || viewer.Wearer || viewer.Backstage);
 
-        /// <summary>The viewer hears the wearer.</summary>
-        public static bool Audible(PresenceSettings wearer, Viewer viewer) => Reaches(wearer, wearer.Heard, viewer);
+        /// <summary>
+        /// The viewer hears the wearer. The audience also hears a tragedian
+        /// who is heard by the chosen: whoever they speak to among the
+        /// players, the audience watching the scene hears it too, so that
+        /// stepping out to one player never silences them for the audience.
+        /// </summary>
+        public static bool Audible(PresenceSettings wearer, Viewer viewer) =>
+            Reaches(wearer, wearer.Heard, viewer)
+            || (wearer.Role == PresenceRole.Tragedian && viewer.Audience && wearer.Heard == Reach.Chosen);
 
         /// <summary>
         /// The viewer's client draws the wearer as a spectre: the wearer is
@@ -405,7 +367,7 @@ namespace Wirenook.AdventureTools.Core
 
         /// <summary>Whether a tragedian is heard by someone in the audience.</summary>
         public static Toward HeardByAudience(PresenceSettings tragedian) =>
-            tragedian.ToAudience ? Toward.Yes : ReachToward(tragedian.Heard);
+            tragedian.ToAudience || tragedian.Heard != Reach.Backstage ? Toward.Yes : Toward.No;
 
         private static Toward ReachToward(Reach reach) =>
             reach == Reach.Everyone ? Toward.Yes : reach == Reach.Chosen ? Toward.IfChosen : Toward.No;

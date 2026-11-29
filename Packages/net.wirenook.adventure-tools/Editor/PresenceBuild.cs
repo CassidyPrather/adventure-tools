@@ -101,9 +101,9 @@ namespace Wirenook.AdventureTools.Editor
             Circle.Prepare();
             Materials();
             Unseen();
-            PresenceFeature(PresencePrefab, PresenceController, Generated + "/presence-reticle.asset", Generated + "/presence-cues.asset",
+            PresenceFeature(PresencePrefab, PresenceController, Generated + "/presence-reticle.asset",
                 Generated + "/presence-signs.asset", TragedianOptions());
-            PresenceFeature(AudiencePrefab, AudienceController, null, null, Generated + "/presence-audience-signs.asset", AudienceOptions());
+            PresenceFeature(AudiencePrefab, AudienceController, null, Generated + "/presence-audience-signs.asset", AudienceOptions());
             AssetDatabase.SaveAssets();
             Debug.Log("[adventure-tools] Rebuilt the invisible switch and presence.");
         }
@@ -232,12 +232,12 @@ namespace Wirenook.AdventureTools.Editor
             });
         }
 
-        private static void PresenceFeature(string prefabPath, string controllerPath, string reticlePath, string cuesPath, string signsPath,
+        private static void PresenceFeature(string prefabPath, string controllerPath, string reticlePath, string signsPath,
             PresenceOptions options)
         {
             FeaturePrefab.Edit(prefabPath, root =>
             {
-                var presence = Presence.Configure(root, options, reticlePath, cuesPath, signsPath);
+                var presence = Presence.Configure(root, options, reticlePath, signsPath);
                 var fx = ControllerBuilder.Rebuild(controllerPath);
                 presence.AddLayers(fx);
                 fx.Save();

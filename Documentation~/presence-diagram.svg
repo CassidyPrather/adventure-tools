@@ -66,6 +66,7 @@
   <path d="M 708,540 L 430,540" fill="none" stroke="#9a98a8" stroke-width="5" stroke-dasharray="14 10" marker-end="url(#headDim)"/>
   <text x="570" y="578" font-size="22" fill="#d8d6e2" text-anchor="middle">"Seen by the audience"</text>
   <text x="570" y="602" font-size="18" fill="#a9a7b6" text-anchor="middle">off as it loads, or shown to everyone</text>
+  <text x="570" y="626" font-size="18" fill="#a9a7b6" text-anchor="middle">heard whenever a player hears</text>
 
   <!-- Players see a tragedian: by the tragedian's settings -->
   <path d="M 488,816 L 360,618" fill="none" stroke="#9a98a8" stroke-width="5" stroke-dasharray="14 10" marker-end="url(#headDim)"/>

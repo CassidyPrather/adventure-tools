@@ -103,31 +103,6 @@ namespace Wirenook.AdventureTools.Tests
         }
 
         [Test]
-        public void ThreeAfflictionsAndACharacterIsOut()
-        {
-            Assert.AreEqual(3, AfflictionModel.Most);
-            var count = 0;
-            for (var touch = 1; touch <= 5; touch++)
-            {
-                count = AfflictionModel.Added(count);
-                Assert.AreEqual(touch < 3 ? touch : 3, count);
-                Assert.AreEqual(touch >= 3, AfflictionModel.Out(count));
-            }
-
-            for (var touch = 1; touch <= 5; touch++)
-            {
-                count = AfflictionModel.Taken(count);
-                Assert.AreEqual(touch < 3 ? 3 - touch : 0, count);
-                Assert.IsFalse(AfflictionModel.Out(count));
-            }
-
-            // Every count travels as two bits and comes back.
-            for (var held = 0; held <= AfflictionModel.Most; held++)
-                Assert.AreEqual(held, AfflictionModel.FromBits(AfflictionModel.Bit(held, 0), AfflictionModel.Bit(held, 1)));
-            Assert.Less(AfflictionModel.TouchSeconds, AfflictionModel.ClearSeconds);
-        }
-
-        [Test]
         public void TheDialAndTheRadiusUndoEachOther()
         {
             foreach (var radius in new[] { 1f, 1.5f, 3f, 8f, 16f })

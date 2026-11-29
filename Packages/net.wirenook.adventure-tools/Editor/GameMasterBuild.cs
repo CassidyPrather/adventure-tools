@@ -88,7 +88,7 @@ namespace Wirenook.AdventureTools.Editor
         /// <summary>The whole kit, in menu order.</summary>
         public static List<IStageTool> Kit() => new List<IStageTool>
         {
-            new DiceTool(), new PauseTool(), new BlockerTool(), new ZoneTool(), new PointerTool(), new PortalTool(), new KeyTool(), new AfflictTool(),
+            new DiceTool(), new PauseTool(), new BlockerTool(), new ZoneTool(), new PointerTool(), new PortalTool(), new KeyTool(),
         };
 
         /// <summary>A material this file generates, by its path.</summary>
@@ -210,7 +210,6 @@ namespace Wirenook.AdventureTools.Editor
                 Desktop = true,
                 Carried = { (RoleplayNoticePrefab, true) },
             });
-            Afflictions.Build();
             AssetDatabase.SaveAssets();
             Debug.Log("[adventure-tools] Rebuilt the game master's kit.");
         }
@@ -271,6 +270,8 @@ namespace Wirenook.AdventureTools.Editor
             dark.SetFloat("_Depth", PauseModel.Darkness);
             dark.SetFloat("_Radius", PauseModel.Radius(PauseModel.RestingAmount));
             dark.SetFloat("_Spare", ToonMaterial.AvatarStencil);
+            dark.SetFloat("_Mark", PauseTool.DarkStencil);
+            dark.SetFloat("_Ref", ToonMaterial.AvatarStencil | PauseTool.DarkStencil);
             EditorUtility.SetDirty(dark);
 
             var spec = JObject.Parse(System.IO.File.ReadAllText(CardSpec));
@@ -281,6 +282,7 @@ namespace Wirenook.AdventureTools.Editor
             card.SetFloat("_Columns", (float)spec["columns"]);
             card.SetFloat("_Rows", (float)spec["rows"]);
             card.SetFloat("_Index", 0f);
+            card.SetFloat("_Size", PauseTool.CardWidth);
             card.SetFloat("_Show", 0f);
             card.SetFloat("_Billboard", 0f);
             card.SetFloat("_BillboardHeight", PauseTool.BillboardHeight);
@@ -310,6 +312,13 @@ namespace Wirenook.AdventureTools.Editor
             FeaturePrefab.Edit(prefabPath, root =>
             {
                 var kit = new GameMaster { Root = root, Options = options };
+                // The afflicting hand, cut on 2026-11-28 with the affliction tracker it worked.
+                foreach (var gone in new[] { "Afflict", "Menu Afflict" })
+                {
+                    var old = root.transform.Find(gone);
+                    if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
+                }
+
                 var plan = new StagePlan();
                 foreach (var tool in tools) tool.Things(plan);
 
