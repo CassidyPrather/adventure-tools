@@ -944,7 +944,7 @@ MonoBehaviour:
   MenuSource: 0
   menuSource_otherObjectChildren: {fileID: 0}
   isSynced: 1
-  isSaved: 0
+  isSaved: 1
   isDefault: 0
   automaticValue: 0
   label: See the audience
@@ -2477,6 +2477,26 @@ MonoBehaviour:
     saved: 0
     hasExplicitDefaultValue: 1
     m_overrideAnimatorDefaults: 0
+  - nameOrPrefix: Presence/KeptShown
+    remapTo: 
+    internalParameter: 0
+    isPrefix: 0
+    syncType: 1
+    localOnly: 1
+    defaultValue: 2
+    saved: 1
+    hasExplicitDefaultValue: 1
+    m_overrideAnimatorDefaults: 0
+  - nameOrPrefix: Presence/KeptHeard
+    remapTo: 
+    internalParameter: 0
+    isPrefix: 0
+    syncType: 1
+    localOnly: 1
+    defaultValue: 2
+    saved: 1
+    hasExplicitDefaultValue: 1
+    m_overrideAnimatorDefaults: 0
   - nameOrPrefix: Presence/ShownChosen
     remapTo: 
     internalParameter: 0
@@ -2504,7 +2524,7 @@ MonoBehaviour:
     syncType: 3
     localOnly: 0
     defaultValue: 1
-    saved: 0
+    saved: 1
     hasExplicitDefaultValue: 1
     m_overrideAnimatorDefaults: 0
   - nameOrPrefix: Presence/ToAudience
@@ -2514,7 +2534,7 @@ MonoBehaviour:
     syncType: 3
     localOnly: 0
     defaultValue: 0
-    saved: 0
+    saved: 1
     hasExplicitDefaultValue: 1
     m_overrideAnimatorDefaults: 0
   - nameOrPrefix: Presence/Preset
@@ -2558,6 +2578,16 @@ MonoBehaviour:
     hasExplicitDefaultValue: 1
     m_overrideAnimatorDefaults: 0
   - nameOrPrefix: Presence/Inner
+    remapTo: 
+    internalParameter: 0
+    isPrefix: 0
+    syncType: 0
+    localOnly: 1
+    defaultValue: 0
+    saved: 0
+    hasExplicitDefaultValue: 1
+    m_overrideAnimatorDefaults: 0
+  - nameOrPrefix: Presence/Restored
     remapTo: 
     internalParameter: 0
     isPrefix: 0
@@ -3104,7 +3134,7 @@ MonoBehaviour:
   MenuSource: 0
   menuSource_otherObjectChildren: {fileID: 0}
   isSynced: 1
-  isSaved: 0
+  isSaved: 1
   isDefault: 0
   automaticValue: 0
   label: Seen by the audience

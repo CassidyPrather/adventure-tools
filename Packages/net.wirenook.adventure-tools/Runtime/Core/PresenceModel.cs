@@ -178,6 +178,19 @@ namespace Wirenook.AdventureTools.Core
         /// <summary>The preset being pressed in the menu, from 1; 0 when none is.</summary>
         public const string Preset = "Presence/Preset";
 
+        /// <summary>
+        /// Saved, never synced: the "shown to" setting the avatar loads with
+        /// next time (see <see cref="Kept"/>). Copied to <see cref="Shown"/>
+        /// as the avatar loads.
+        /// </summary>
+        public const string KeptShown = "Presence/KeptShown";
+
+        /// <summary>The "heard by" setting the avatar loads with next time, likewise.</summary>
+        public const string KeptHeard = "Presence/KeptHeard";
+
+        /// <summary>Float, the wearer's client's own: the kept settings have been put back since the avatar loaded.</summary>
+        public const string Restored = "Presence/Restored";
+
         /// <summary>Synced bool: not shown to everyone.</summary>
         public const string ShownFew = "Presence/ShownFew";
 
@@ -190,10 +203,10 @@ namespace Wirenook.AdventureTools.Core
         /// <summary>Synced bool: and, when not, heard by the chosen as well.</summary>
         public const string HeardChosen = "Presence/HeardChosen";
 
-        /// <summary>Synced bool, a tragedian's: sees and hears the audience. On as it loads.</summary>
+        /// <summary>Synced and saved bool, a tragedian's: sees and hears the audience. On until it is first switched.</summary>
         public const string SeeAudience = "Presence/SeeAudience";
 
-        /// <summary>Synced bool, a tragedian's: seen and heard by the audience as backstage is. Off as it loads.</summary>
+        /// <summary>Synced and saved bool, a tragedian's: seen and heard by the audience as backstage is. Off until it is first switched.</summary>
         public const string ToAudience = "Presence/ToAudience";
 
         /// <summary>
@@ -324,6 +337,17 @@ namespace Wirenook.AdventureTools.Core
         /// <summary>How much of a spectre presence tells the invisible switch: 1 a spectre, a half an apparition, nought neither.</summary>
         public static float SpectralLevel(PresenceSettings wearer, Viewer viewer) =>
             Spectral(wearer, viewer) ? 1f : Apparent(wearer, viewer) ? 0.5f : 0f;
+
+        /// <summary>
+        /// What a wearer who has set themself so loads with next time: the
+        /// same, unless they are shown to everyone, when it is what the
+        /// avatar is built to load with (<paramref name="loadedShown"/>,
+        /// <paramref name="loadedHeard"/>). Someone who changes into an
+        /// avatar with presence is never shown to everyone for having been
+        /// so the last time they wore it.
+        /// </summary>
+        public static (Reach shown, Reach heard) Kept(Reach shown, Reach heard, Reach loadedShown, Reach loadedHeard) =>
+            shown == Reach.Everyone ? (loadedShown, loadedHeard) : (shown, heard);
 
         /// <summary>The preset a pair of settings is, from 1 in menu order; 0 when it is none of them.</summary>
         public static int PresetFor(Reach shown, Reach heard)

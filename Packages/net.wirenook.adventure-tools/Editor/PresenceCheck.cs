@@ -4,10 +4,13 @@ using System.Linq;
 using System.Text;
 using nadena.dev.modular_avatar.core;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEngine;
 using VRC.Dynamics;
 using VRC.SDK3.Dynamics.Constraint.Components;
+using VRC.SDK3.Avatars.Components;
 using VRC.SDK3.Dynamics.Contact.Components;
+using VRC.SDKBase;
 using Wirenook.AdventureTools.Core;
 using Wirenook.Assets;
 using Wirenook.Assets.Editor;
@@ -26,9 +29,13 @@ namespace Wirenook.AdventureTools.Editor
     /// the model against itself (the eye and the ear say what the rule
     /// says), and that the prefabs are wired as the design says.
     ///
+    /// The drivers behind the menu it carries out only where it checks what
+    /// a wearer loads with: the rest of the time it sets the synced bits
+    /// itself, as the drivers would.
+    ///
     /// What it cannot check: what a build makes of the switch (it becomes
     /// materials there; an avatar's own checks look at that), that a voice
-    /// goes with the head bone, the drivers behind the menu, how a receiver
+    /// goes with the head bone, when VRChat puts back saved numbers, how a receiver
     /// reads a beacon in a client, and the pointer itself
     /// (net.wirenook.selective-animation has a probe for that).
     /// </summary>
@@ -52,6 +59,7 @@ namespace Wirenook.AdventureTools.Editor
             {
                 Wiring(prefab, options, problems, text);
                 Loading(prefab, controller, options, problems);
+                Keeping(prefab, controller, options, problems, text);
                 Settings(prefab, controller, options, problems, text);
                 Signs(prefab, controller, options, problems, text);
             }
@@ -125,10 +133,14 @@ namespace Wirenook.AdventureTools.Editor
             private readonly Animator _animator;
             private readonly Material _resting;
             private readonly SkinnedMeshRenderer _materials;
+            private readonly bool _drive;
+            private readonly List<Dictionary<int, AnimatorState>> _states = new List<Dictionary<int, AnimatorState>>();
+            private readonly int[] _current;
 
             public SkinnedMeshRenderer Body { get; }
 
-            public Rig(string prefabPath, string controllerPath)
+            /// <param name="drive">Carry out the wearer's parameter drivers, as their client would.</param>
+            public Rig(string prefabPath, string controllerPath, bool drive = false)
             {
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
                 var controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(controllerPath);
@@ -151,8 +163,68 @@ namespace Wirenook.AdventureTools.Editor
                 _animator = _instance.AddComponent<Animator>();
                 _animator.runtimeAnimatorController = controller;
                 _animator.Rebind();
+                _drive = drive;
+                var layers = ((AnimatorController)controller).layers;
+                foreach (var layer in layers)
+                    _states.Add(layer.stateMachine.states.ToDictionary(
+                        state => Animator.StringToHash(layer.name + "." + state.state.name), state => state.state));
+                _current = new int[layers.Length];
                 _animator.Update(0f);
+                Drive();
             }
+
+            /// <summary>The drivers of every state entered since last time, as the wearer's client carries them out.</summary>
+            private void Drive()
+            {
+                if (!_drive) return;
+                for (var layer = 0; layer < _current.Length; layer++)
+                {
+                    var now = _animator.GetCurrentAnimatorStateInfo(layer).fullPathHash;
+                    if (now == _current[layer]) continue;
+                    _current[layer] = now;
+                    if (!_states[layer].TryGetValue(now, out var state)) continue;
+                    foreach (var driver in state.behaviours.OfType<VRCAvatarParameterDriver>())
+                    foreach (var change in driver.parameters)
+                    {
+                        var value = change.type == VRC_AvatarParameterDriver.ChangeType.Set ? change.value
+                            : change.type == VRC_AvatarParameterDriver.ChangeType.Copy ? Read(change.source)
+                            : throw new NotSupportedException("The check does not stand in for a driver's " + change.type + ".");
+                        Write(change.name, value);
+                    }
+                }
+            }
+
+            private float Read(string name)
+            {
+                var parameter = _animator.parameters.First(candidate => candidate.name == name);
+                switch (parameter.type)
+                {
+                    case AnimatorControllerParameterType.Bool: return _animator.GetBool(name) ? 1f : 0f;
+                    case AnimatorControllerParameterType.Int: return _animator.GetInteger(name);
+                    default: return _animator.GetFloat(name);
+                }
+            }
+
+            /// <summary>Any parameter, whatever its type, as a driver writes it.</summary>
+            public void Write(string name, float value)
+            {
+                var parameter = _animator.parameters.First(candidate => candidate.name == name);
+                switch (parameter.type)
+                {
+                    case AnimatorControllerParameterType.Bool:
+                        _animator.SetBool(name, value != 0f);
+                        break;
+                    case AnimatorControllerParameterType.Int:
+                        _animator.SetInteger(name, Mathf.RoundToInt(value));
+                        break;
+                    default:
+                        _animator.SetFloat(name, value);
+                        break;
+                }
+            }
+
+            /// <summary>Any parameter, whatever its type, as a number.</summary>
+            public float Value(string name) => Read(name);
 
             public bool Has(string name) => _animator.parameters.Any(parameter => parameter.name == name);
             // A parameter the controller does not have is one this side does not use: setting it is no case to make.
@@ -169,7 +241,11 @@ namespace Wirenook.AdventureTools.Editor
 
             public void Run(float seconds)
             {
-                for (var time = 0f; time < seconds; time += Frame) _animator.Update(Frame);
+                for (var time = 0f; time < seconds; time += Frame)
+                {
+                    _animator.Update(Frame);
+                    Drive();
+                }
             }
 
             public bool Drawn => Body.enabled;
@@ -344,6 +420,27 @@ namespace Wirenook.AdventureTools.Editor
                 Default(PresenceModel.Preset, PresenceModel.PresetFor(options.Shown, options.Heard));
             }
 
+            // Saved: the kept settings, and a tragedian's two audience switches. Never a synced bit that says who sees or hears the wearer.
+            Default(PresenceModel.KeptShown, (int)options.Shown);
+            Default(PresenceModel.KeptHeard, (int)options.Heard);
+            foreach (var parameter in declared)
+            {
+                var name = parameter.nameOrPrefix;
+                var keep = name == PresenceModel.KeptShown || name == PresenceModel.KeptHeard;
+                var remembered = name == PresenceModel.SeeAudience || name == PresenceModel.ToAudience;
+                if (parameter.saved != (keep || remembered) && !name.StartsWith(options.Selector.Prefix + "/", StringComparison.Ordinal))
+                    problems.Add(label + name + (parameter.saved ? " is saved" : " is not saved"));
+                if (keep && !parameter.localOnly) problems.Add(label + name + " is synced; it is the wearer's client's alone");
+            }
+
+            foreach (var item in prefab.GetComponentsInChildren<ModularAvatarMenuItem>(true))
+            {
+                var parameter = item.Control?.parameter?.name;
+                var remembered = parameter == PresenceModel.SeeAudience || parameter == PresenceModel.ToAudience;
+                if (!string.IsNullOrEmpty(parameter) && parameter.StartsWith("Presence/", StringComparison.Ordinal) && item.isSaved != remembered)
+                    problems.Add(label + "the menu's " + item.name + (item.isSaved ? " is saved" : " is not saved"));
+            }
+
             // The mover of the head.
             var mark = prefab.GetComponentsInChildren<WirenookBoneTarget>(true).FirstOrDefault();
             var mover = mark != null ? mark.GetComponent<VRCPositionConstraint>() : null;
@@ -456,6 +553,82 @@ namespace Wirenook.AdventureTools.Editor
                     rig.Run(Frame);
                 }
             }
+        }
+
+        /// <summary>
+        /// What the wearer loads with, their drivers carried out: for every
+        /// pair of kept settings, what they are once put back, and that the
+        /// wearer is never shown to everyone on the way there (nor told so,
+        /// should the avatar be built to load hidden); and, for every pair
+        /// of settings, what is kept for next time.
+        /// </summary>
+        private static void Keeping(string prefabPath, string controllerPath, PresenceOptions options, List<string> problems, StringBuilder text)
+        {
+            var name = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath)?.name;
+            var tragedian = options.Role == PresenceRole.Tragedian;
+            var reaches = PresenceModel.Reaches(options.Role);
+            var cases = 0;
+
+            void Expect(Rig rig, string when, Reach shown, Reach heard)
+            {
+                if (Mathf.RoundToInt(rig.Value(PresenceModel.Shown)) != (int)shown || Mathf.RoundToInt(rig.Value(PresenceModel.Heard)) != (int)heard)
+                    problems.Add(when + "the menu says shown to " + rig.Value(PresenceModel.Shown) + ", heard by " + rig.Value(PresenceModel.Heard) +
+                                 "; " + shown + " and " + heard + " were meant");
+                foreach (var (bit, meant) in new[]
+                         {
+                             (PresenceModel.ShownFew, PresenceModel.Few(shown)), (PresenceModel.HeardFew, PresenceModel.Few(heard)),
+                             (PresenceModel.ShownChosen, PresenceModel.WithChosen(shown)), (PresenceModel.HeardChosen, PresenceModel.WithChosen(heard)),
+                         })
+                    if (rig.Has(bit) && rig.Value(bit) > 0.5f != meant)
+                        problems.Add(when + bit + " is " + (meant ? "off" : "on"));
+                if (tragedian && Mathf.RoundToInt(rig.Value(PresenceModel.Preset)) != PresenceModel.PresetFor(shown, heard))
+                    problems.Add(when + "preset " + rig.Value(PresenceModel.Preset) + " is lit, not " + PresenceModel.PresetFor(shown, heard));
+            }
+
+            foreach (var keptShown in reaches)
+            foreach (var keptHeard in reaches)
+            {
+                using (var rig = new Rig(prefabPath, controllerPath, drive: true))
+                {
+                    var when = name + ", loading with " + keptShown + " and " + keptHeard + " kept: ";
+                    rig.Set("IsLocal", true);
+                    // As VRChat would have put them back.
+                    rig.Write(PresenceModel.KeptShown, (int)keptShown);
+                    rig.Write(PresenceModel.KeptHeard, (int)keptHeard);
+                    var everyone = false;
+                    for (var time = 0f; time < Presence.RestoreDelay + 1f; time += Frame)
+                    {
+                        rig.Run(Frame);
+                        if (PresenceModel.Few(options.Shown) && rig.Value(PresenceModel.ShownFew) < 0.5f) everyone = true;
+                    }
+
+                    if (everyone) problems.Add(when + "the wearer was shown to everyone on the way");
+                    var (shown, heard) = PresenceModel.Kept(keptShown, keptHeard, options.Shown, options.Heard);
+                    Expect(rig, when, shown, heard);
+                    cases++;
+                }
+            }
+
+            using (var rig = new Rig(prefabPath, controllerPath, drive: true))
+            {
+                rig.Set("IsLocal", true);
+                rig.Run(Presence.RestoreDelay + 0.5f);
+                foreach (var shown in reaches)
+                foreach (var heard in reaches)
+                {
+                    var when = name + ", set shown to " + shown + " and heard by " + heard + ": ";
+                    rig.Write(PresenceModel.Shown, (int)shown);
+                    rig.Write(PresenceModel.Heard, (int)heard);
+                    rig.Run(0.25f);
+                    Expect(rig, when, shown, heard);
+                    var (keptShown, keptHeard) = PresenceModel.Kept(shown, heard, options.Shown, options.Heard);
+                    if (Mathf.RoundToInt(rig.Value(PresenceModel.KeptShown)) != (int)keptShown || Mathf.RoundToInt(rig.Value(PresenceModel.KeptHeard)) != (int)keptHeard)
+                        problems.Add(when + "kept " + rig.Value(PresenceModel.KeptShown) + " and " + rig.Value(PresenceModel.KeptHeard) + ", not " + keptShown + " and " + keptHeard);
+                    cases++;
+                }
+            }
+
+            text.AppendLine(name + ": " + cases + " ways of loading with kept settings and of keeping them, drivers carried out");
         }
 
         /// <summary>Every way the settings can stand, for every kind of viewer, against the model; and where the wearer's own beacons stand.</summary>

@@ -121,6 +121,14 @@ namespace Wirenook.AdventureTools.Editor
         public const string SeesLayer = "Presence Sees You";
         public const string HearsLayer = "Presence Hears You";
 
+        /// <summary>
+        /// Seconds the wearer's client waits, as the avatar loads, before
+        /// it puts back the kept settings: long enough for VRChat to have
+        /// put back the saved numbers they are kept in. Until then the
+        /// wearer is as the avatar is built to load.
+        /// </summary>
+        public const float RestoreDelay = 0.5f;
+
         /// <summary>Metres above the head bone the eye stands; the ear is under it.</summary>
         public const float EyeHeight = 0.45f;
 
@@ -441,6 +449,9 @@ namespace Wirenook.AdventureTools.Editor
                 .Bool(WirenookSignals.Unseen)
                 .Int(PresenceModel.Shown, (int)Options.Shown)
                 .Int(PresenceModel.Heard, (int)Options.Heard)
+                .Int(PresenceModel.KeptShown, (int)Options.Shown)
+                .Int(PresenceModel.KeptHeard, (int)Options.Heard)
+                .Float(PresenceModel.Restored)
                 .Float(WirenookSignals.Hidden).Float(WirenookSignals.Spectral).Float(WirenookSignals.Muted)
                 .Float(WirenookSignature.Parameter).Float(InnerParameter)
                 .Float(PresenceModel.ViewerWho).Float(PresenceModel.ViewerHeard);
@@ -721,6 +732,7 @@ namespace Wirenook.AdventureTools.Editor
 
             Setting("Presence Shown Setting", PresenceModel.Shown, PresenceModel.ShownFew, Tragedian ? PresenceModel.ShownChosen : null, Options.Shown);
             Setting("Presence Heard Setting", PresenceModel.Heard, PresenceModel.HeardFew, Tragedian ? PresenceModel.HeardChosen : null, Options.Heard);
+            Keeping(fx);
             if (!Tragedian) return;
 
             // The presets. "At" a preset the two settings are its own and
@@ -793,6 +805,63 @@ namespace Wirenook.AdventureTools.Editor
             }
         }
 
+        /// <summary>
+        /// What the wearer loads with next time. Two saved numbers, the
+        /// wearer's client's alone, follow the two settings, except that
+        /// while the wearer is shown to everyone they hold what the avatar
+        /// is built to load with (<see cref="PresenceModel.Kept"/>). As the
+        /// avatar loads, once the saved numbers have had time to arrive
+        /// (<see cref="RestoreDelay"/>), they are copied to the menu's, and
+        /// from then on the numbers follow the menu. The synced bits are
+        /// never saved: until the copy, everyone is told what the avatar is
+        /// built to load with, so that a wearer is never shown to everyone
+        /// for having been so last time, nor for a saved number that is
+        /// late.
+        /// </summary>
+        private void Keeping(ControllerBuilder fx)
+        {
+            var layer = fx.Layer("Presence Kept");
+            var waiting = layer.State("Waiting", fx.Clip("presence waiting", clip => clip.Hold(RestoreDelay)));
+
+            StateBuilder Driving(string name, params VRC_AvatarParameterDriver.Parameter[] sets)
+            {
+                var state = layer.State(name);
+                state.Behaviour<VRCAvatarParameterDriver>(driver =>
+                {
+                    driver.localOnly = true;
+                    driver.parameters = sets.ToList();
+                });
+                return state;
+            }
+
+            var restore = Driving("Restore", Copy(PresenceModel.KeptShown, PresenceModel.Shown), Copy(PresenceModel.KeptHeard, PresenceModel.Heard),
+                Set(PresenceModel.Restored, 1f));
+            // Kept as shown to everyone, which this layer never keeps: the avatar's own, as if nothing had been kept.
+            var asBuilt = Driving("Restore as built", Set(PresenceModel.Shown, (int)Options.Shown), Set(PresenceModel.Heard, (int)Options.Heard),
+                Set(PresenceModel.Restored, 1f));
+            waiting.To(restore).AfterTime(1f).NotEqual(PresenceModel.KeptShown, (int)Reach.Everyone);
+            waiting.To(asBuilt).AfterTime(1f).Equal(PresenceModel.KeptShown, (int)Reach.Everyone);
+
+            var reaches = PresenceModel.Reaches(Role);
+            var keeps = new Dictionary<(Reach, Reach), StateBuilder>();
+            foreach (var shown in reaches)
+            foreach (var heard in reaches)
+            {
+                var kept = PresenceModel.Kept(shown, heard, Options.Shown, Options.Heard);
+                if (!keeps.TryGetValue(kept, out var state))
+                {
+                    state = Driving("Keep " + kept.shown + " " + kept.heard,
+                        Set(PresenceModel.KeptShown, (int)kept.shown), Set(PresenceModel.KeptHeard, (int)kept.heard));
+                    keeps[kept] = state;
+                }
+
+                layer.Any(state).Greater(PresenceModel.Restored, 0.5f).Equal(PresenceModel.Shown, (int)shown).Equal(PresenceModel.Heard, (int)heard);
+            }
+        }
+
+        private static VRC_AvatarParameterDriver.Parameter Copy(string source, string name) =>
+            new VRC_AvatarParameterDriver.Parameter { type = VRC_AvatarParameterDriver.ChangeType.Copy, source = source, name = name };
+
         private static VRC_AvatarParameterDriver.Parameter Set(string name, float value) =>
             new VRC_AvatarParameterDriver.Parameter { type = VRC_AvatarParameterDriver.ChangeType.Set, name = name, value = value };
 
@@ -810,16 +879,18 @@ namespace Wirenook.AdventureTools.Editor
             yield return FeaturePrefab.SyncedBool(PresenceModel.HeardFew, PresenceModel.Few(Options.Heard));
             yield return Mine(PresenceModel.Shown, (int)Options.Shown);
             yield return Mine(PresenceModel.Heard, (int)Options.Heard);
+            yield return Mine(PresenceModel.KeptShown, (int)Options.Shown, saved: true);
+            yield return Mine(PresenceModel.KeptHeard, (int)Options.Heard, saved: true);
             if (Tragedian)
             {
                 yield return FeaturePrefab.SyncedBool(PresenceModel.ShownChosen, PresenceModel.WithChosen(Options.Shown));
                 yield return FeaturePrefab.SyncedBool(PresenceModel.HeardChosen, PresenceModel.WithChosen(Options.Heard));
-                yield return FeaturePrefab.SyncedBool(PresenceModel.SeeAudience, Options.SeeAudience);
-                yield return FeaturePrefab.SyncedBool(PresenceModel.ToAudience, Options.ToAudience);
+                yield return FeaturePrefab.SyncedBool(PresenceModel.SeeAudience, Options.SeeAudience, saved: true);
+                yield return FeaturePrefab.SyncedBool(PresenceModel.ToAudience, Options.ToAudience, saved: true);
                 yield return Mine(PresenceModel.Preset, PresenceModel.PresetFor(Options.Shown, Options.Heard));
             }
 
-            foreach (var name in new[] { WirenookSignals.Hidden, WirenookSignals.Spectral, WirenookSignals.Muted, InnerParameter,
+            foreach (var name in new[] { WirenookSignals.Hidden, WirenookSignals.Spectral, WirenookSignals.Muted, InnerParameter, PresenceModel.Restored,
                          PresenceModel.ViewerWho, PresenceModel.ViewerHeard })
                 yield return PresenceBuild.Own(name);
             if (Selector != null)
@@ -827,12 +898,12 @@ namespace Wirenook.AdventureTools.Editor
                     yield return parameter;
         }
 
-        /// <summary>A number the menu sets on the wearer's client and nobody else hears of.</summary>
-        private static ParameterConfig Mine(string name, int defaultValue)
+        /// <summary>A number the wearer's client sets and nobody else hears of.</summary>
+        private static ParameterConfig Mine(string name, int defaultValue, bool saved = false)
         {
             return new ParameterConfig
             {
-                nameOrPrefix = name, syncType = ParameterSyncType.Int, localOnly = true, saved = false,
+                nameOrPrefix = name, syncType = ParameterSyncType.Int, localOnly = true, saved = saved,
                 defaultValue = defaultValue, hasExplicitDefaultValue = true,
             };
         }
@@ -879,8 +950,8 @@ namespace Wirenook.AdventureTools.Editor
             FeaturePrefab.MenuFolder(settings, "Settings", "settings");
             Choices(settings, "Shown to", PresenceModel.Shown, ShownIcons, ReachLabels);
             Choices(settings, "Heard by", PresenceModel.Heard, HeardIcons, ReachLabels);
-            Saveless(FeaturePrefab.Child(settings, "Menu See the audience"), "See the audience", "seen", PresenceModel.SeeAudience);
-            Saveless(FeaturePrefab.Child(settings, "Menu Seen by the audience"), "Seen by the audience", "presence", PresenceModel.ToAudience);
+            Remembered(FeaturePrefab.Child(settings, "Menu See the audience"), "See the audience", "seen", PresenceModel.SeeAudience);
+            Remembered(FeaturePrefab.Child(settings, "Menu Seen by the audience"), "Seen by the audience", "presence", PresenceModel.ToAudience);
 
             var choose = FeaturePrefab.Child(folder, "Menu Choose");
             FeaturePrefab.MenuFolder(choose, "Choose", "target");
@@ -894,13 +965,13 @@ namespace Wirenook.AdventureTools.Editor
             item.isSaved = false;
         }
 
-        /// <summary>A switch for a synced bool that loads as the prefab says, whatever it was last time.</summary>
-        private static void Saveless(GameObject holder, string label, string icon, string parameter)
+        /// <summary>A switch for a synced bool that loads as it was left. Neither of the two it is for touches what players see.</summary>
+        private static void Remembered(GameObject holder, string label, string icon, string parameter)
         {
             FeaturePrefab.MenuToggle(holder, label, icon, parameter);
             var item = holder.GetComponent<ModularAvatarMenuItem>();
             item.isSynced = true;
-            item.isSaved = false;
+            item.isSaved = true;
         }
 
         private static readonly Dictionary<string, string> PresetIcons = new Dictionary<string, string>

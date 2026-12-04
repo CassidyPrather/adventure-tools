@@ -147,6 +147,21 @@ namespace Wirenook.AdventureTools.Tests
         }
 
         [Test]
+        public void NobodyIsKeptShownToEveryone()
+        {
+            foreach (var role in new[] { PresenceRole.Tragedian, PresenceRole.Audience })
+                foreach (var shown in PresenceModel.Reaches(role))
+                    foreach (var heard in PresenceModel.Reaches(role))
+                    {
+                        var kept = PresenceModel.Kept(shown, heard, Reach.Backstage, Reach.Backstage);
+                        if (shown == Reach.Everyone)
+                            Assert.AreEqual((Reach.Backstage, Reach.Backstage), kept, role + ": shown to everyone loads as built");
+                        else
+                            Assert.AreEqual((shown, heard), kept, role + ": the rest load as they were left");
+                    }
+        }
+
+        [Test]
         public void TheBeaconsSayWhatTheRuleDecides()
         {
             foreach (var role in new[] { PresenceRole.Tragedian, PresenceRole.Audience })

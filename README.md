@@ -256,10 +256,10 @@ and whether or not anyone has switched invisible. **The audience always
 sees and hears the rest of the audience.** Between the two sides there
 are two switches, both a tragedian's, in Menu ▸ Presence ▸ Settings:
 
-- **See the audience** (on as the avatar loads): the tragedian sees and
+- **See the audience** (on until first switched): the tragedian sees and
   hears the audience. Off, the audience is gone for them, which unclutters
   a scene.
-- **Seen by the audience** (off as it loads): the audience sees and hears
+- **Seen by the audience** (off until first switched): the audience sees and hears
   the tragedian as backstage does, whatever the tragedian shows the
   players. The invisible switch still hides them from the audience.
 
@@ -285,7 +285,7 @@ Each of "Shown to" and "Heard by" is one of:
 were heard by everyone: whatever you say to a player is part of the
 scene they are watching. It does not change who sees you.
 
-Five pairs are presets, and **a tragedian loads as a Ghost**:
+Five pairs are presets, and **a tragedian first loads as a Ghost**:
 
 | Preset | Shown to | Heard by | For |
 | --- | --- | --- | --- |
@@ -304,8 +304,27 @@ A pair that is no preset leaves every preset dark.
 ### The audience's two choices
 
 Menu ▸ Presence has "Shown to everyone" or "Shown to the audience", and
-"Heard by everyone" or "Heard by the audience". It loads shown to and
-heard by the audience. The audience has nobody to choose.
+"Heard by everyone" or "Heard by the audience". It first loads shown to
+and heard by the audience. The audience has nobody to choose.
+
+### What is remembered
+
+**Presence loads as you left it, unless you were shown to everyone.**
+Then it loads as it first did (a tragedian as a Ghost; the audience
+shown to and heard by the audience), so that changing into the avatar
+never shows you to a room that you meant not to see you. Heard by
+everyone and shown to no one (Narrate) is remembered: you are still
+unseen. A tragedian's two audience switches are remembered as they were
+left; neither touches what players see.
+
+Who you had chosen is not remembered: it is held on each viewer's own
+client, and goes when they load your avatar again.
+
+The settings are kept in two saved numbers that only the wearer's client
+has, and are put back from them half a second after the avatar loads.
+Until then, and to everyone else, you are as the avatar first loads.
+The four synced bits that carry the two settings to everyone else are
+never saved.
 
 ### What a viewer gets
 
@@ -459,7 +478,14 @@ Checked in the editor (`Tools > Wirenook > Adventure Tools > Verify Presence`):
 - **Loading.** A stranger's client is told a wearer who loads hidden is
   hidden from the first frame on, and the invisible switch draws nothing
   before it has been told.
+- **What is remembered**, with the wearer's drivers carried out: loading
+  with every pair of kept settings puts back what the rule says (as left,
+  or as first loaded where that was shown to everyone), the synced bits
+  and the lit preset with them, and the wearer is never shown to everyone
+  on the way; and every pair of settings keeps what the rule says for
+  next time.
 - **The wiring**: the synced bits, the defaults each prefab loads with,
+  which parameters and menu entries are saved,
   the head's mover (inactive at rest, far enough), the beacons (local
   only, at the origin) and the watches (every client's, by nearness, not
   their own avatar's), the mobile spectre's shader, the eye and the ear
@@ -478,7 +504,9 @@ in what it reads, with half that either side to spare); that a voice and
 a nameplate follow the head bone and are gone at that distance; what the
 spectre and the apparition look like in a headset (every other pixel left
 out may shimmer); the menu's switches staying lit, which is drivers the
-editor does not run; and the pointer, for which selective-animation has a
+editor does not run; that VRChat has put back saved numbers within half
+a second of loading (if it has not, presence loads as it first did, and
+nothing is remembered); and the pointer, for which selective-animation has a
 probe to wear.
 
 ## The game master's kit
