@@ -558,8 +558,9 @@ ride one anchor bus of
 [world-sync](https://github.com/CassidyPrather/world-sync), which is why
 six things cost the synced bits of one position.
 
-Pick "Aim" for a thing and you alone see it, riding the spot your pointer
-is on: the laser's dot, or a step in front of you when it points at
+Pick "Aim" for a thing and you alone see it, as a hologram (a spectre in
+your signature colour; solid on Android and iOS, whose shaders cannot),
+riding the spot your pointer is on: the laser's dot, or a step in front of you when it points at
 nothing. Nobody else sees the laser while you aim, either: it is cast and
 drawn for you alone.
 
@@ -567,8 +568,9 @@ drawn for you alone.
 thing: back of the hand up, it faces the way you do; thumb up, it faces
 you; a quarter turn of the wrist is half a turn of the thing. A mark on
 the ground shows which way it will face. A red button floats a hand's
-breadth over the wrist of the pointing hand, drawn for you alone: it
-follows that wrist about, but stays level while the hand turns over. Push
+breadth over the wrist of the pointing hand, drawn for you alone and only
+while you are in VR: it follows that wrist about, but stays level while
+the hand turns over. Push
 the other hand into it and the thing stays. No gesture is read for any
 of it.
 
@@ -933,6 +935,11 @@ gathers them to a point, which is how the dice lose a stroke without a
 bone for every stroke. `Pointer` and `Stage` can also be configured on a
 prefab of your own without the rest.
 
+The stage is world-sync's `Placer` (its README has the whole of it),
+aimed with the pointer and told who sees what in audiences. The shape
+collector of party-tricks and the wirenook bot's hot spring are set down
+by the same thing, so they work the same way as the kit does.
+
 Both meshes are marked `WirenookApart` (net.wirenook.assets): the
 invisible switch and presence leave them alone, so a hidden game master's
 zones stay. What a tool shows of the wearer's own (the key, the light) it
@@ -950,7 +957,9 @@ times a second (world-sync's check does the standing-in):
   everyone 1.8 s after the press; moved, 2.3 s; the pause, 1.9 s. A fist
   sets nothing down; nor does a hand that was in the button before the
   aiming began, nor one that only grazes it. A viewer is not shown the
-  mark, the button or the beam. At no moment is a viewer shown a thing anywhere but where it
+  mark, the button or the beam, and does not draw the thing in hand as a
+  hologram; the wearer does. The button is not out for a wearer at a
+  desk, and is again when they are back in VR. At no moment is a viewer shown a thing anywhere but where it
   stood before or where it stands now. Someone who arrives afterwards has
   everything within one round of the bus (5.7 s for six things). The
   switch takes a thing away and brings it back in place; clearing reaches

@@ -9,6 +9,7 @@ using Wirenook.Assets;
 using Wirenook.Assets.Editor;
 using Wirenook.SelectiveAnimation.Core;
 using Wirenook.SelectiveAnimation.Editor;
+using Wirenook.WorldSync.Editor;
 
 namespace Wirenook.AdventureTools.Editor
 {
@@ -70,7 +71,7 @@ namespace Wirenook.AdventureTools.Editor
     /// (<see cref="AddShapes"/>), so they cost no mesh or material slot of
     /// their own.
     /// </summary>
-    public sealed class Pointer
+    public sealed class Pointer : IPlacerAim
     {
         public PointerOptions Options { get; }
 
@@ -96,6 +97,11 @@ namespace Wirenook.AdventureTools.Editor
 
         /// <summary>Where the ray starts, facing along it: x to the right of the hand, y out of its back.</summary>
         public Transform Ray => _ray;
+
+        // What a stage aims with (Placer): the ray, turned with the hand, and the hand object, which stands on the hand bone at the wrist.
+        Transform IPlacerAim.Roll => _ray;
+        Transform IPlacerAim.Wrist => _ray.parent.parent;
+        HumanBodyBones IPlacerAim.Hand => Options.Hand;
 
         /// <summary>The fingertip.</summary>
         public Transform Tip { get; private set; }

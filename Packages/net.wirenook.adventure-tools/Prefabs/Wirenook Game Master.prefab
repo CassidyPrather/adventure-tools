@@ -2673,16 +2673,6 @@ MonoBehaviour:
     saved: 0
     hasExplicitDefaultValue: 1
     m_overrideAnimatorDefaults: 0
-  - nameOrPrefix: GM/Stage/Set
-    remapTo: 
-    internalParameter: 0
-    isPrefix: 0
-    syncType: 3
-    localOnly: 1
-    defaultValue: 0
-    saved: 0
-    hasExplicitDefaultValue: 1
-    m_overrideAnimatorDefaults: 0
   - nameOrPrefix: GM/Stage/Clear
     remapTo: 
     internalParameter: 0
@@ -5577,7 +5567,7 @@ MonoBehaviour:
   localOnly: 1
   contentTypes: -1
   collisionTags:
-  - Wirenook/Stage/GM/Stage/roll
+  - Wirenook/Placer/GM/Stage/roll
   allowSelf: 1
   allowOthers: 0
   useFaceProximity: 0
@@ -6448,7 +6438,7 @@ MonoBehaviour:
   localOnly: 1
   contentTypes: -1
   collisionTags:
-  - Wirenook/Stage/GM/Stage/roll
+  - Wirenook/Placer/GM/Stage/roll
 --- !u!1 &3727478715767977022
 GameObject:
   m_ObjectHideFlags: 0

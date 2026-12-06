@@ -268,6 +268,16 @@ namespace Wirenook.AdventureTools.Editor
                     problems.Add("The wearer does not see the mark, the thing or the button while aiming.");
                 if (!Hidden(viewer, "Mark") || !Hidden(viewer, zone.name) || !Hidden(viewer, "Button"))
                     problems.Add("A viewer sees the mark, the thing or the button while the wearer is still aiming.");
+                if (wearer.State("Stage Hologram") != "Thing " + zone.slot)
+                    problems.Add("The thing being aimed is not drawn as a hologram for the wearer (Stage Hologram is in " + wearer.State("Stage Hologram") + ").");
+                if (viewer.State("Stage Hologram") != "None") problems.Add("A viewer draws a hologram of the thing being aimed.");
+                // At a desk there are no hands to push the button with.
+                wearer.Animator.SetInteger("VRMode", 0);
+                Run(0.4f);
+                if (!Hidden(wearer, "Button")) problems.Add("The button is out for a wearer at a desk.");
+                wearer.Animator.SetInteger("VRMode", 1);
+                Run(0.4f);
+                if (!Shown(wearer, "Button")) problems.Add("The button does not come back when the wearer is in VR again.");
                 if (Beam(wearer) < 1f) problems.Add("The wearer has no beam to aim with.");
                 if (Beam(viewer) > 0.001f) problems.Add("A viewer is shown the beam the wearer aims with.");
                 Run(1f);
