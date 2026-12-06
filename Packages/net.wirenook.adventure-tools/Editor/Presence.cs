@@ -247,7 +247,11 @@ namespace Wirenook.AdventureTools.Editor
             if (!Tragedian)
             {
                 Remove(root, "Selector");
-                foreach (var menu in root.transform.Cast<Transform>().Where(child => child.name.StartsWith("Menu ", StringComparison.Ordinal)).ToList())
+                // Not the entries the audience's menu makes (AddMenu): made again, they would be new objects to version control.
+                var kept = new HashSet<string>(PresenceModel.Reaches(options.Role)
+                    .SelectMany(reach => new[] { "Menu Shown to " + reach, "Menu Heard by " + reach }));
+                foreach (var menu in root.transform.Cast<Transform>()
+                             .Where(child => child.name.StartsWith("Menu ", StringComparison.Ordinal) && !kept.Contains(child.name)).ToList())
                     UnityEngine.Object.DestroyImmediate(menu.gameObject);
             }
 
