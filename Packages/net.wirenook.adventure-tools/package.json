@@ -1,7 +1,7 @@
 {
   "name": "net.wirenook.adventure-tools",
   "displayName": "Wirenook Adventure Tools",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "unity": "2022.3",
   "description": "Laser pointer, megaphone, a flashlight and lantern (as glowing geometry or a real light) and screen-space notices for VRChat avatars; an invisible switch; presence, for game masters and spectators: who sees you and who hears you, decided for each viewer; and a game master's kit: dice, a pause, zone markers, a pointer, a portal and a skeleton key.",
   "author": {
@@ -13,9 +13,9 @@
   "vpmDependencies": {
     "com.vrchat.avatars": "^3.10.6",
     "nadena.dev.modular-avatar": "^1.18.7",
-    "net.wirenook.assets": "^0.2.5",
-    "net.wirenook.selective-animation": "^0.1.2",
-    "net.wirenook.world-sync": "^0.2.2"
+    "net.wirenook.assets": "^0.2.6",
+    "net.wirenook.selective-animation": "^0.1.3",
+    "net.wirenook.world-sync": "^0.2.3"
   },
   "url": "https://github.com/CassidyPrather/adventure-tools",
   "documentationUrl": "https://github.com/CassidyPrather/adventure-tools#readme",
