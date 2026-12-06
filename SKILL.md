@@ -76,6 +76,7 @@ scripts/build-packages.sh      # VPM .zip + .unitypackage per package -> dist/
 - Nothing proprietary and nothing licence-incompatible enters this repository; generate or draw it instead.
 - Unity editor stays on 2022.3.22f1, the version VRChat supports. Runtime Unity packages in `Packages/manifest.json` (Timeline, TextMeshPro, AI Navigation, uGUI) stay at the versions the VRChat client ships. Only editor-only tooling (IDE integrations, Test Framework) tracks the latest.
 - Version lives in `package.json`; a release publishes every package whose version matches the tag.
+- `main` is the only long-lived branch. Commit to it; work that runs beside other work (a cloud session, a parallel task) goes on a short-lived branch of its own and comes back by pull request, and GitHub deletes the branch once it is merged.
 - The linking exception in `LICENSE_ADDENDUM` is load-bearing legal text. Don't reword it casually.
 - **A setting of something set down is its value on the stage, not a synced parameter** (`plan.Thing(name, value: ...)`, `thing.Value`, `kit.Stage.MenuValue`): the bus carries all of them for eight bits. The kit's four sizes were 32 bits and are now part of those eight.
 - **A thing marked `rehearsed` is shown to `thing.Shown` and acts for `thing.Real` only.** Its contacts rest switched off and are switched on by a layer for `Real`; shown to the people backstage as a spectre, it must not be touchable by them.
