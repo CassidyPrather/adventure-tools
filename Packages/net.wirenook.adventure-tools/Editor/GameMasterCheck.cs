@@ -65,7 +65,8 @@ namespace Wirenook.AdventureTools.Editor
             var things = plan.Things.Select((thing, index) => (thing.name, slot: index + 1, thing.atFeet)).ToList();
 
             var bus = AnchorBusCheck.Run(GameMasterBuild.KitPrefab, GameMasterBuild.KitController, BusPrefix, things.Count,
-                StagePrefix + "/Place", StagePrefix + "/Clear", StagePrefix + "/Air");
+                StagePrefix + "/Place", StagePrefix + "/Clear", StagePrefix + "/Air",
+                wanted: things.Select(thing => StagePrefix + "/" + thing.name.Replace(" ", "")).ToArray());
             text.AppendLine("The bus (" + things.Count + " slots): " + bus.TrimEnd().Split('\n').Last().Trim());
             if (!bus.TrimEnd().EndsWith("ok", StringComparison.Ordinal)) problems.Add("The bus fails its own check:\n" + bus);
 
