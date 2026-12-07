@@ -132,15 +132,6 @@ Shader "Wirenook/Screen Notice"
                 colour.a *= i.alpha;
                 return colour;
             }
-
-            // Where the card is all but solid, a stencil bit (4) that
-            // Wirenook/Effect Blocker leaves alone: a card stays readable
-            // while the blocker covers the rest of the view.
-            fixed4 mark(v2f i) : SV_Target
-            {
-                clip(tex2D(_MainTex, i.uv).a * i.alpha - 0.5);
-                return 0;
-            }
         ENDCG
 
         Pass
@@ -148,24 +139,6 @@ Shader "Wirenook/Screen Notice"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #pragma multi_compile_instancing
-            ENDCG
-        }
-
-        Pass
-        {
-            ColorMask 0
-            Stencil
-            {
-                Ref 4
-                WriteMask 4
-                Comp Always
-                Pass Replace
-            }
-
-            CGPROGRAM
-            #pragma vertex vert
-            #pragma fragment mark
             #pragma multi_compile_instancing
             ENDCG
         }

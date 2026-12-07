@@ -686,16 +686,35 @@ safety or medical device, and it cannot promise to catch everything: what
 it covers depends on how each effect was made and on each viewer's
 settings (below).
 
-How: two materials of `Wirenook/Effect Blocker` on one renderer that
-follows you. The first is drawn just after the opaque world, the sky and
-the kit's zones (render queue 2510) and before anything else see-through,
-and takes a copy of the screen there (a named GrabPass). The second is drawn last of all (render queue 5000)
-and lays that copy, darkened and greyed, over the whole view, half a
-metre in front of each eye. Whatever was drawn in between is covered:
-particles, other avatars' screen-space shaders, see-through effects.
-Each viewer's own shader works out whether their eyes are within the
-radius, so no contact is involved. It stays drawn while you are
-invisible: the renderer stands apart from your figure.
+How: two materials of `Wirenook/Effect Blocker`, each on a renderer of
+its own that follows you. The first is drawn just after the opaque world,
+the sky and the kit's zones (render queue 2510) and before anything else
+see-through, and takes a copy of the screen there (a named GrabPass). The
+second is drawn last of all and lays that copy, darkened and greyed, over
+the whole view, half a metre in front of each eye. Whatever was drawn in
+between is covered: particles, other avatars' screen-space shaders,
+see-through effects. Each viewer's own shader works out whether their
+eyes are within the radius, so no contact is involved. It stays drawn
+while you are invisible: the renderers stand apart from your figure.
+
+**Last of all, and over every pixel.** The cover's material is at render
+queue 5000, and its renderer has a sorting order of 32766, one below the
+highest there is. Among see-through things a renderer's sorting order
+outranks its materials' render queues and how near it stands, so the
+cover comes after everything on a renderer left at the usual 0, whatever
+queue that is in (`SortProbe` in cass-avatar tries the order in the
+editor). And it tests no stencil. Through 0.3.5 it did: it left alone the
+pixels marked with stencil bits 4 and 8, which the kit's cards and the
+pause's dark set so as to be left as they were. But the stencil buffer is
+everybody's, and any avatar whose materials left one of those bits set
+was left in full colour and full light with the blocker on. A lilToon
+material with a stencil set up on it (which is how many avatars show
+eyebrows through hair, or cut a hole in clothing) is enough, and the
+report this was fixed for was of a friend's lilToon avatar that did not
+lose its colour. Which bits that avatar set was never looked at, so that
+this was the cause is likely and not proven. What is shown, as a picture
+in the kit's check, is that a lilToon material leaving 4, 8 or 255 in the
+stencil buffer escaped the old cover and does not escape this one.
 
 **You see it too.** VRChat works out the bounds of your own avatar
 afresh from where its vertices are, rather than taking the ones the
@@ -704,19 +723,23 @@ your chest, below your view: until 0.3.3 your own client never drew it.
 The mesh now also has a triangle whose corners stand 26 metres off, which
 draws nothing and makes those bounds reach everyone covered.
 
-**It leaves the pause alone.** Where a pause has put the world out, the
-dark marks the pixels it darkens (stencil bit 8), and the cover is not
-drawn over them, so what lies beyond a pause stays dark with the blocker
-on. The "paused" card, the sign over the ring and the kit's roleplay
-cards mark themselves where they are solid (bit 4) and stay readable over
-the cover. Zones are drawn before the copy is taken, so they are in it,
-greyed like the rest. Before 0.3.3 the cover was a copy taken before the
-dark, and so lit the paused room back up.
+**The pause and the cards are drawn after it.** The pause's dark, the
+"paused" card and the sign over the ring are on a mesh of their own
+(`Stage Overlay`), and the roleplay and screen cards are renderers of
+their own, all with the one sorting order above the cover's (32767). So
+with the blocker on, what lies beyond a pause is put out on top of the
+cover and the cards are drawn over it, readable. It also means a pause
+now puts out other avatars' overlay effects beyond its edge, which it
+used to be drawn before. Zones are drawn before the copy is taken, so
+they are in it, greyed like the rest. If a client were to ignore sorting
+orders, the cover would still be drawn at queue 5000 and still cover the
+effects; it is the dark and the cards that would be lost under it.
 
 What it cannot reach:
 
-- **Anything drawn after it.** Another shader at render queue 5000 may be
-  drawn after the cover in the same frame.
+- **Anything drawn after it.** A renderer that has itself been given a
+  sorting order of 32767 is drawn after the cover. Nothing has one by
+  accident: it is a field Unity's inspector does not show for a mesh.
 - **Opaque effects.** An effect drawn with an opaque shader (render queue
   2500 or lower), or one that takes its own copy of the screen before
   ours, is in the copy, darkened and greyed but not taken out. So is
@@ -1015,8 +1038,15 @@ Not checked, because only a client can. For each, what to do to find out:
   someone running a loud particle effect and a screen-space shader: the
   two nearer should see the effects covered and the world dark and grey,
   fading in over a second and a half; the one at 30 m should see nothing
-  change, and you should see it yourself. Then pause with it on: inside
-  the ring, the world beyond should stay dark and "paused" readable. Check it in a headset (both eyes covered, no edge at the side
+  change, and you should see it yourself. Everyone near should lose
+  their colour, the ones in lilToon with stencils on their materials
+  included: that is what the cover's sorting order and its having no
+  stencil test are for, and whether a client keeps an avatar renderer's
+  sorting order has only been reasoned, not seen (the built avatar has
+  it; `SortProbe.Built` lists it). Then pause with it on: inside
+  the ring, the world beyond should stay dark and "paused" readable,
+  and a roleplay card shown then should be readable too; if they are
+  covered, the client is ignoring sorting orders. Check it in a headset (both eyes covered, no edge at the side
   of the view), in front of a mirror (the reflection covered too), while
   you are invisible, and with a viewer who has your shaders blocked (they
   see nothing change). Flick it off and on quickly: nothing should jump.

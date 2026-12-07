@@ -25,12 +25,20 @@ namespace Wirenook.AdventureTools.Editor
     /// than the surface they are drawn on. Viewers on those platforms see
     /// nothing change.
     ///
-    /// It follows the wearer, invisible or not: the renderer stands apart
+    /// It follows the wearer, invisible or not: its two renderers stand apart
     /// from the figure (<see cref="WirenookApart"/>), so hiding the wearer
-    /// leaves it be. At rest its bone is next to no size, which keeps the
-    /// avatar's bounds small and the renderer off everyone's screen; switched
-    /// on, its bounds reach the whole radius, so it is drawn for everyone
+    /// leaves them be. At rest their bone is next to no size, which keeps the
+    /// avatar's bounds small and the renderers off everyone's screen; switched
+    /// on, their bounds reach the whole radius, so they are drawn for everyone
     /// inside wherever they look.
+    ///
+    /// Two renderers, because one takes the copy early and the other has to
+    /// be drawn after everything: the cover's has a sorting order one below
+    /// the highest there is (<see cref="CoverOrder"/>), which among
+    /// see-through things outranks render queue and distance, and it tests
+    /// no stencil. What the kit wants seen over the cover (a pause's dark
+    /// and sign, the cards) is drawn after it, at
+    /// <see cref="GameMaster.LateOrder"/>.
     ///
     /// Synced: one bit.
     /// </summary>
@@ -45,24 +53,30 @@ namespace Wirenook.AdventureTools.Editor
         /// <summary>What the menu and the kit's documents call it.</summary>
         public const string Label = "Block obnoxious effects";
 
+        /// <summary>The renderer that draws the cover, and the one the fade is animated on.</summary>
         public const string RendererName = "Effect Blocker";
+
+        /// <summary>The renderer that takes the copy of the screen.</summary>
+        public const string CopyName = "Effect Blocker Copy";
 
         private const string Generated = AdventureToolsBuild.Package + "/Generated";
         public const string GrabMaterial = Generated + "/effect-blocker-grab.mat";
         public const string CoverMaterial = Generated + "/effect-blocker-cover.mat";
         private const string MeshPath = Generated + "/effect-blocker.asset";
+        private const string CopyMeshPath = Generated + "/effect-blocker-copy.asset";
 
         /// <summary>The render queue the copy is taken at: after the opaque world, the sky and the kit's zones (2501), before anything else see-through.</summary>
         public const int GrabQueue = 2510;
 
-        /// <summary>The stencil bit the kit's screen cards and the pause's sign leave where they are solid.</summary>
-        public const int CardStencil = 0x04;
-
-        /// <summary>The stencil bits the cover leaves alone: what a pause has put out, and solid cards.</summary>
-        public const int Spared = PauseTool.DarkStencil | CardStencil;
-
         /// <summary>The render queue the cover is drawn at: the last there is.</summary>
         public const int CoverQueue = 5000;
+
+        /// <summary>
+        /// The sorting order of the cover's renderer: after every renderer
+        /// left at the usual 0 whatever its queue, and one below what the
+        /// kit draws over the cover.
+        /// </summary>
+        public const int CoverOrder = GameMaster.LateOrder - 1;
 
         /// <summary>Metres above the wearer's feet that "within the radius" is measured from.</summary>
         public const float Height = 1.2f;
@@ -99,17 +113,24 @@ namespace Wirenook.AdventureTools.Editor
             _reach = GameMasterBuild.Bone(kit.Root, "Blocker Reach", Vector3.zero);
             _reach.localScale = Vector3.one * AtRest;
             var at = new Vector3(0f, Height, 0f);
-            // The copy's slot also carries a triangle the radius out, for the
-            // wearer's own client, which bounds the mesh by its vertices.
-            var mesh = new ShapeMesh(_ => Vector2.zero).On(_reach).Slot(0).Corners(at).Reach(at, Radius + 1f).Slot(1).Corners(at);
-            var renderer = mesh.Build(kit.Root, RendererName, MeshPath,
-                GameMasterBuild.Material(GrabMaterial), GameMasterBuild.Material(CoverMaterial));
-            renderer.rootBone = _reach;
-            // A cube round everyone it covers, at full size; next to nothing while the bone rests.
-            renderer.localBounds = new Bounds(at, Vector3.one * (2f * Radius + 2f));
-            renderer.updateWhenOffscreen = false;
-            FeaturePrefab.Ensure<WirenookApart>(renderer.gameObject);
-            FeaturePrefab.Ensure<WirenookPcOnly>(renderer.gameObject);
+            foreach (var (name, path, material, order) in new[]
+                     {
+                         (CopyName, CopyMeshPath, GrabMaterial, 0),
+                         (RendererName, MeshPath, CoverMaterial, CoverOrder),
+                     })
+            {
+                // Each also carries a triangle the radius out, for the wearer's
+                // own client, which bounds a mesh by its vertices.
+                var mesh = new ShapeMesh(_ => Vector2.zero).On(_reach).Slot(0).Corners(at).Reach(at, Radius + 1f);
+                var renderer = mesh.Build(kit.Root, name, path, GameMasterBuild.Material(material));
+                renderer.rootBone = _reach;
+                // A cube round everyone it covers, at full size; next to nothing while the bone rests.
+                renderer.localBounds = new Bounds(at, Vector3.one * (2f * Radius + 2f));
+                renderer.updateWhenOffscreen = false;
+                renderer.sortingOrder = order;
+                FeaturePrefab.Ensure<WirenookApart>(renderer.gameObject);
+                FeaturePrefab.Ensure<WirenookPcOnly>(renderer.gameObject);
+            }
         }
 
         public void Layers(GameMaster kit)

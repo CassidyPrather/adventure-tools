@@ -135,16 +135,19 @@ namespace Wirenook.AdventureTools.Editor
             if (prefab.GetComponentsInChildren<WirenookHandClaim>(true).Length > 0)
                 problems.Add("Something in the kit still takes a hand's pose for a button: setting down is done with a push now, not a fist.");
 
-            foreach (var name in new[] { GameMaster.SolidName, GameMaster.EffectsName })
+            foreach (var name in new[] { GameMaster.SolidName, GameMaster.EffectsName, GameMaster.LateName })
             {
                 var holder = prefab.transform.Find(name);
                 if (holder == null || holder.GetComponent<WirenookApart>() == null)
                     problems.Add(name + " is not marked as standing apart from the wearer's figure: an invisible game master would take their zones with them.");
             }
 
-            var effects = prefab.transform.Find(GameMaster.EffectsName);
-            if (effects != null && effects.GetComponent<WirenookPcOnly>() == null)
-                problems.Add(GameMaster.EffectsName + " is drawn with shaders of this package's own and is not marked PC-only.");
+            foreach (var name in new[] { GameMaster.EffectsName, GameMaster.LateName })
+            {
+                var effects = prefab.transform.Find(name);
+                if (effects != null && effects.GetComponent<WirenookPcOnly>() == null)
+                    problems.Add(name + " is drawn with shaders of this package's own and is not marked PC-only.");
+            }
             // Android and iOS allow eight contacts at Medium, and the avatar has others: the kit brings none.
             var everywhere = contacts.Where(contact => !contact.localOnly && contact.GetComponentInParent<WirenookPcOnly>(true) == null).ToList();
             if (everywhere.Count > 0)
@@ -464,7 +467,7 @@ namespace Wirenook.AdventureTools.Editor
             var slot = plan.Things.ToList().FindIndex(thing => thing.name == PauseTool.ThingName) + 1;
             using (var viewer = new Client(prefab, controller, BusPrefix, false, false))
             {
-                var effects = viewer.Instance.transform.Find(GameMaster.EffectsName).GetComponent<SkinnedMeshRenderer>();
+                var effects = viewer.Instance.transform.Find(GameMaster.LateName).GetComponent<SkinnedMeshRenderer>();
                 float Property(string name)
                 {
                     var block = new MaterialPropertyBlock();
@@ -523,6 +526,9 @@ namespace Wirenook.AdventureTools.Editor
         /// a viewer's client and its bounds open; switched off, it fades out
         /// and they close; flicked off and on, it never jumps.
         /// </summary>
+        /// <summary>The most colour (spread between a pixel's channels) the effect blocker may leave in anything: a full red comes to 0.04.</summary>
+        private const float ColourLeft = 0.1f;
+
         private static void Blocking(GameObject prefab, AnimatorController controller, StringBuilder text, List<string> problems)
         {
             var grid = new WorldGrid(512f);
@@ -537,21 +543,42 @@ namespace Wirenook.AdventureTools.Editor
                     return;
                 }
 
-                if (cover.GetComponent<WirenookApart>() == null) problems.Add("The effect blocker is not marked apart from the figure; hiding the wearer would hide it.");
-                if (cover.GetComponent<WirenookPcOnly>() == null) problems.Add("The effect blocker uses a shader of this package's own and is not marked PC-only.");
-                var queues = cover.sharedMaterials.Select(material => material.renderQueue).ToArray();
-                if (!queues.SequenceEqual(new[] { BlockerTool.GrabQueue, BlockerTool.CoverQueue }))
-                    problems.Add("The effect blocker's materials are at render queues " + string.Join(", ", queues) + "; they should be " + BlockerTool.GrabQueue + " and " + BlockerTool.CoverQueue + ".");
-                // The wearer's own client bounds the mesh by its vertices: they have to reach every eye covered.
+                var copyHolder = viewer.Instance.transform.Find(BlockerTool.CopyName);
+                var copy = copyHolder != null ? copyHolder.GetComponent<SkinnedMeshRenderer>() : null;
+                if (copy == null)
+                {
+                    problems.Add("The kit has no " + BlockerTool.CopyName + ": the cover would have no copy of the screen from before the effects.");
+                    return;
+                }
+
                 var restingReach = reach.localScale;
-                reach.localScale = Vector3.one;
-                var baked = new Mesh();
-                cover.BakeMesh(baked, true);
-                var extent = baked.bounds.extents;
-                UnityEngine.Object.DestroyImmediate(baked);
-                reach.localScale = restingReach;
-                if (Mathf.Min(extent.x, extent.y, extent.z) < BlockerTool.Radius)
-                    problems.Add("The effect blocker's vertices reach " + extent.ToString("0.0") + " m; the wearer's own client, which bounds the mesh by them, would not draw it.");
+                foreach (var (part, queue, order) in new[] { (copy, BlockerTool.GrabQueue, 0), (cover, BlockerTool.CoverQueue, BlockerTool.CoverOrder) })
+                {
+                    if (part.GetComponent<WirenookApart>() == null) problems.Add(part.name + " is not marked apart from the figure; hiding the wearer would hide it.");
+                    if (part.GetComponent<WirenookPcOnly>() == null) problems.Add(part.name + " uses a shader of this package's own and is not marked PC-only.");
+                    var queues = part.sharedMaterials.Select(material => material.renderQueue).ToArray();
+                    if (!queues.SequenceEqual(new[] { queue }))
+                        problems.Add(part.name + "'s materials are at render queues " + string.Join(", ", queues) + "; it should have one, at " + queue + ".");
+                    if (part.sortingOrder != order)
+                        problems.Add(part.name + " has sorting order " + part.sortingOrder + "; it should be " + order + ", or the copy is taken late or the cover drawn early.");
+                    // The wearer's own client bounds the mesh by its vertices: they have to reach every eye covered.
+                    reach.localScale = Vector3.one;
+                    var baked = new Mesh();
+                    part.BakeMesh(baked, true);
+                    var extent = baked.bounds.extents;
+                    UnityEngine.Object.DestroyImmediate(baked);
+                    reach.localScale = restingReach;
+                    if (Mathf.Min(extent.x, extent.y, extent.z) < BlockerTool.Radius)
+                        problems.Add(part.name + "'s vertices reach " + extent.ToString("0.0") + " m; the wearer's own client, which bounds the mesh by them, would not draw it.");
+                }
+
+                // What stays as it is with the blocker on is drawn after the cover.
+                var lateHolder = viewer.Instance.transform.Find(GameMaster.LateName);
+                var late = lateHolder != null ? lateHolder.GetComponent<SkinnedMeshRenderer>() : null;
+                if (late == null || late.sortingOrder <= BlockerTool.CoverOrder)
+                    problems.Add(GameMaster.LateName + " is not drawn after the effect blocker's cover: a pause's dark and its sign would be covered.");
+                else if (!late.sharedMaterials.Any(material => material != null && AssetDatabase.GetAssetPath(material) == GameMasterBuild.DarkMaterial))
+                    problems.Add("The pause's dark is not on " + GameMaster.LateName + "; the effect blocker would cover it.");
                 // Zones and the pause's dark are drawn into the copy or kept out from under the cover.
                 var tint = AssetDatabase.LoadAssetAtPath<Material>(GameMasterBuild.TintMaterial);
                 if (tint != null && tint.renderQueue >= BlockerTool.GrabQueue)
@@ -581,12 +608,14 @@ namespace Wirenook.AdventureTools.Editor
                 Run(0.5f);
                 var resting = Fade();
                 var restingScale = reach.localScale.x;
+                var uncovered = BlockerPicture.Take(viewer.Instance);
                 viewer.Animator.SetBool(on, true);
                 Run(0.6f);
                 var coming = Fade();
                 Run(BlockerTool.FadeSeconds);
                 var full = Fade();
                 var openScale = reach.localScale.x;
+                var covered = BlockerPicture.Take(viewer.Instance);
                 viewer.Animator.SetBool(on, false);
                 Run(0.6f);
                 var going = Fade();
@@ -610,6 +639,20 @@ namespace Wirenook.AdventureTools.Editor
                 if (biggest > largestStep) problems.Add("The effect blocker jumped by " + biggest.ToString("0.00") + " in one step; it should only ever fade.");
                 text.AppendLine("Effect blocker: fades in over " + BlockerTool.FadeSeconds + " s (" + coming.ToString("0.00") + " at 0.6 s) and out likewise (" + going.ToString("0.00") +
                                 " at 0.6 s), largest step " + biggest.ToString("0.000") + "; flicked off and on, it finishes going first, then comes back");
+
+                // The picture: red things of the kinds other avatars are made of, with it off and with it on.
+                for (var thing = 0; thing < covered.Count; thing++)
+                {
+                    if (uncovered[thing].colour < 0.3f)
+                        problems.Add("The effect blocker's picture cannot tell: " + uncovered[thing].what + " has colour " + uncovered[thing].colour.ToString("0.00") + " with the blocker off.");
+                    if (covered[thing].colour > ColourLeft)
+                        problems.Add("The effect blocker leaves " + covered[thing].what + " in colour (" + covered[thing].colour.ToString("0.00") + " of " + uncovered[thing].colour.ToString("0.00") + ").");
+                }
+
+                if (!covered.Any(thing => thing.what.Contains("lilToon")))
+                    text.AppendLine("Effect blocker: lilToon is not in this project, so its materials were not in the picture");
+                text.AppendLine("Effect blocker, colour left with it on (of what there was with it off): " +
+                                string.Join("; ", covered.Select((thing, index) => thing.what + " " + thing.colour.ToString("0.00") + " (" + uncovered[index].colour.ToString("0.00") + ")")));
             }
         }
 

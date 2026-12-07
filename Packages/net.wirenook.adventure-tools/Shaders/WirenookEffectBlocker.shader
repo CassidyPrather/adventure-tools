@@ -5,14 +5,21 @@
 // are all drawn after that copy is taken, so the cover hides them, along
 // with every other see-through surface (glass, water, a transparent fringe).
 //
-// It takes two materials on one renderer, both of this shader:
+// It takes two materials of this shader, each on a renderer of its own:
 //
 //  - one at render queue 2510, just after the opaque world, the sky and
 //    the kit's own zones, and before anything else see-through (_Cover 0):
 //    it only takes the copy, by the named GrabPass below, and draws nothing;
-//  - one at queue 5000, the last there is (_Cover 1): its GrabPass finds
-//    the copy already taken this frame and reuses it, and its pass covers
-//    the screen with it.
+//  - one at queue 5000, the last there is (_Cover 1), on a renderer whose
+//    sorting order is all but the highest there is: its GrabPass finds the
+//    copy already taken this frame and reuses it, and its pass covers the
+//    screen with it.
+//
+// A renderer's sorting order outranks its materials' render queues and
+// its distance among see-through things, so the cover is drawn after
+// everything of every other avatar whatever queue that is in and however
+// near it stands. That is why the two are two renderers: the copy has to
+// be taken early and the cover drawn late.
 //
 // If the first one is not drawn, the second takes the copy itself, late,
 // and the cover only darkens and greys what is there, effects included.
@@ -23,19 +30,23 @@
 // so neither the world's far clip nor the shape of a headset's view can
 // leave an edge uncovered (in a mirror, 40 m out, beyond the glass).
 //
-// The cover leaves alone the pixels that two stencil bits mark: 8, which
-// Wirenook/Stage Dark leaves on what a pause has put out, and 4, which the
-// kit's screen cards and the pause's sign leave where they are solid. So a
-// pause stays dark beyond its edge with this on, and "paused" and the
-// roleplay cards stay readable.
+// The cover is drawn over every pixel, whatever the stencil buffer holds.
+// Through 0.3.5 it left alone the pixels marked with two stencil bits, which
+// the pause's dark and the kit's cards set so as to stay as they were; but
+// anybody's material can set a stencil bit, and an avatar whose materials
+// happened to set one of those (a lilToon stencil set-up is enough) was left
+// in full colour and light with this on. Now what has to stay readable is
+// drawn after the cover instead: the pause's dark, its sign and the cards
+// are on renderers with the one sorting order above the cover's.
 //
-// The renderer's bounds are set to reach the whole radius, but VRChat works
+// Each renderer's bounds are set to reach the whole radius, but VRChat works
 // the bounds of the wearer's own avatar out afresh from where its vertices
 // are, and every corner of the cover sits on one point, at the wearer's
 // chest, which is out of their own view: their client would never draw it.
-// So the mesh also has a triangle whose corners stand the radius away, which
-// gives bounds round every eye that is covered. It is drawn with the copy
-// material, which draws nothing.
+// So each mesh also has a triangle whose corners stand the radius away, which
+// gives bounds round every eye that is covered. All three of its corners
+// have one UV, and this shader places a vertex by its UV, so it is drawn as
+// a point.
 //
 // _Fade, animated from the wearer's synced switch, brings the cover in and
 // takes it out over a second or two: the cover is laid over what is there
@@ -73,13 +84,7 @@ Shader "Wirenook/Effect Blocker"
             ZWrite Off
             ZTest Always
             Blend SrcAlpha OneMinusSrcAlpha
-            // Not over what a pause has put out (8), nor over a solid card (4).
-            Stencil
-            {
-                Ref 0
-                ReadMask 12
-                Comp Equal
-            }
+            // No stencil test: nothing another avatar leaves in the stencil buffer keeps the cover off it.
 
             CGPROGRAM
             #pragma vertex vert

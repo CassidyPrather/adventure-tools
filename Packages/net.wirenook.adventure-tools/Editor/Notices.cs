@@ -126,6 +126,8 @@ namespace Wirenook.AdventureTools.Editor
                 renderer.sharedMaterial = material;
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
+                // Over everything, the effect blocker's cover included: a card stays readable with it on.
+                renderer.sortingOrder = GameMaster.LateOrder;
                 card.SetActive(false);
                 var apart = card.GetComponent<Wirenook.Assets.WirenookApart>();
                 if (set.Apart && apart == null) card.AddComponent<Wirenook.Assets.WirenookApart>();

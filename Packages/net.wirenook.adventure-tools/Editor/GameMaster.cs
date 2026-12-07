@@ -142,6 +142,19 @@ namespace Wirenook.AdventureTools.Editor
         /// <summary>The object PC's extra mesh is drawn by: the shapes that need a shader of this package's own.</summary>
         public const string EffectsName = "Stage Effects";
 
+        /// <summary>The PC-only mesh that is drawn after everything else: see <see cref="Late"/>.</summary>
+        public const string LateName = "Stage Overlay";
+
+        /// <summary>
+        /// The sorting order of what is drawn last of all: the highest a
+        /// renderer can have. Among see-through things a renderer's sorting
+        /// order outranks its materials' render queues, so this is after
+        /// every other avatar's effects and after the effect blocker's
+        /// cover (<see cref="BlockerTool.CoverOrder"/>), which is how the
+        /// pause's dark and the cards stay as they are with the blocker on.
+        /// </summary>
+        public const int LateOrder = 32767;
+
         /// <summary>The audio source for cues heard from the wearer.</summary>
         public const string SoundPath = WirenookSounds.SourceName;
 
@@ -161,11 +174,33 @@ namespace Wirenook.AdventureTools.Editor
         /// <summary>The PC-only mesh. Ask <see cref="Effect"/> for a slot before adding shapes to it.</summary>
         public ShapeMesh Effects { get; internal set; }
 
+        /// <summary>
+        /// The PC-only mesh for what has to be drawn over everything, the
+        /// effect blocker's cover included: its renderer has the sorting
+        /// order <see cref="LateOrder"/>. Ask <see cref="LateEffect"/> for a
+        /// slot before adding shapes to it.
+        /// </summary>
+        public ShapeMesh Late { get; internal set; }
+
         public List<ParameterConfig> Parameters { get; } = new List<ParameterConfig>();
 
         private readonly List<Material> _effects = new List<Material>();
 
+        private readonly List<Material> _late = new List<Material>();
+
         internal IReadOnlyList<Material> EffectMaterials => _effects;
+
+        internal IReadOnlyList<Material> LateMaterials => _late;
+
+        /// <summary>The slot of the mesh drawn after everything that is drawn with a material, added if it is not there.</summary>
+        public int LateEffect(Material material)
+        {
+            if (material == null) throw new ArgumentNullException(nameof(material));
+            var slot = _late.IndexOf(material);
+            if (slot >= 0) return slot;
+            _late.Add(material);
+            return _late.Count - 1;
+        }
 
         /// <summary>The slot of the PC-only mesh that is drawn with a material, added if it is not there.</summary>
         public int Effect(Material material)

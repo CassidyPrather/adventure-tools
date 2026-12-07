@@ -270,8 +270,6 @@ namespace Wirenook.AdventureTools.Editor
             dark.SetFloat("_Depth", PauseModel.Darkness);
             dark.SetFloat("_Radius", PauseModel.Radius(PauseModel.RestingAmount));
             dark.SetFloat("_Spare", ToonMaterial.AvatarStencil);
-            dark.SetFloat("_Mark", PauseTool.DarkStencil);
-            dark.SetFloat("_Ref", ToonMaterial.AvatarStencil | PauseTool.DarkStencil);
             EditorUtility.SetDirty(dark);
 
             var spec = JObject.Parse(System.IO.File.ReadAllText(CardSpec));
@@ -334,6 +332,7 @@ namespace Wirenook.AdventureTools.Editor
                 kit.Solid = new ShapeMesh(WirenookPalette.Uv);
                 // The PC-only shapes are coloured by their shaders.
                 kit.Effects = new ShapeMesh(_ => Vector2.zero).Colour("");
+                kit.Late = new ShapeMesh(_ => Vector2.zero).Colour("");
                 kit.Pointer.AddShapes(kit.Solid);
                 kit.Stage.AddShapes(kit.Solid);
                 foreach (var tool in tools) tool.Build(kit);
@@ -357,6 +356,21 @@ namespace Wirenook.AdventureTools.Editor
                 else if (effectsHolder != null)
                 {
                     UnityEngine.Object.DestroyImmediate(effectsHolder.gameObject);
+                }
+
+                var lateHolder = root.transform.Find(GameMaster.LateName);
+                if (kit.LateMaterials.Count > 0)
+                {
+                    var late = kit.Late.Build(root, GameMaster.LateName, meshPrefix + "-overlay.asset", kit.LateMaterials.ToArray());
+                    kit.Stage.Reach(late);
+                    // After every other avatar's see-through things and after the effect blocker's cover.
+                    late.sortingOrder = GameMaster.LateOrder;
+                    FeaturePrefab.Ensure<WirenookApart>(late.gameObject);
+                    FeaturePrefab.Ensure<WirenookPcOnly>(late.gameObject);
+                }
+                else if (lateHolder != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(lateHolder.gameObject);
                 }
 
                 kit.Pointer.Trail.GetComponent<TrailRenderer>().sharedMaterial = Material(TrailMaterial);

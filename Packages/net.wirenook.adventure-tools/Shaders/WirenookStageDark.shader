@@ -19,12 +19,11 @@
 // avatars mark themselves with 128, so the tragedian is never put out with
 // the room.
 //
-// Every pixel it darkens it also marks, with the stencil bit _Mark (8), so
-// that Wirenook/Effect Blocker, drawn later over the whole view from a copy
-// of the screen taken before this, knows to leave those pixels as they are:
-// with both on, what lies beyond a pause stays put out. _Ref is _Spare and
-// _Mark together, because a pass has one reference for its test and its
-// write.
+// Its renderer has the highest sorting order there is, so it is drawn after
+// everything else see-through whatever queue that is in, and after
+// Wirenook/Effect Blocker's cover, which is a copy of the screen taken
+// before this: with both on, what lies beyond a pause is put out on top of
+// the cover.
 Shader "Wirenook/Stage Dark"
 {
     Properties
@@ -33,8 +32,6 @@ Shader "Wirenook/Stage Dark"
         _Depth ("How much of the light is taken", Range(0, 1)) = 0.93
         _Radius ("Radius of the ball (m)", Float) = 12
         _Spare ("Stencil value that marks pixels to leave alone", Float) = 128
-        _Mark ("Stencil bit it leaves on what it darkens", Float) = 8
-        _Ref ("_Spare and _Mark together", Float) = 136
     }
 
     SubShader
@@ -60,11 +57,9 @@ Shader "Wirenook/Stage Dark"
             Blend Zero SrcColor
             Stencil
             {
-                Ref [_Ref]
+                Ref [_Spare]
                 ReadMask [_Spare]
-                WriteMask [_Mark]
                 Comp NotEqual
-                Pass Replace
             }
 
             CGPROGRAM

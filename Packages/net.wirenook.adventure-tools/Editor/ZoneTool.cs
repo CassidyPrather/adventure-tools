@@ -187,12 +187,6 @@ namespace Wirenook.AdventureTools.Editor
         /// <summary>Metres above the eye-level point that the sign for those outside stands: over the turning sign.</summary>
         public const float BillboardHeight = SignHeight + 0.9f - EyeLevel;
 
-        /// <summary>
-        /// The stencil bit the dark leaves on every pixel it darkens, so that
-        /// the effect blocker leaves them be (<see cref="BlockerTool.Spared"/>).
-        /// </summary>
-        public const int DarkStencil = 0x08;
-
         /// <summary>The card's width in metres on the screens of the people inside, at 1.6 m from the eyes.</summary>
         public const float CardWidth = 0.75f;
 
@@ -254,10 +248,13 @@ namespace Wirenook.AdventureTools.Editor
                 .Box(new Vector3(-0.11f, 0f, 0f), new Vector3(0.12f, 0.42f, 0.07f))
                 .Box(new Vector3(0.11f, 0f, 0f), new Vector3(0.12f, 0.42f, 0.07f));
 
-            var dark = kit.Effect(GameMasterBuild.Material(GameMasterBuild.DarkMaterial));
-            kit.Effects.On(_size).Slot(dark).Shell(12, 24);
-            var card = kit.Effect(GameMasterBuild.Material(GameMasterBuild.CardMaterial));
-            kit.Effects.On(_bone).Slot(card).Corners(new Vector3(0f, EyeLevel, 0f))
+            // On the mesh drawn after everything: the dark puts out other avatars' effects
+            // beyond the edge whatever queue they are in, and it and the card are drawn over
+            // the effect blocker's cover, so a pause stays a pause with the blocker on.
+            var dark = kit.LateEffect(GameMasterBuild.Material(GameMasterBuild.DarkMaterial));
+            kit.Late.On(_size).Slot(dark).Shell(12, 24);
+            var card = kit.LateEffect(GameMasterBuild.Material(GameMasterBuild.CardMaterial));
+            kit.Late.On(_bone).Slot(card).Corners(new Vector3(0f, EyeLevel, 0f))
                 // The same card, as a sign for the people outside: the shader tells the two apart by the normal.
                 .Corners(new Vector3(0f, EyeLevel, 0f), Vector3.down);
 
@@ -293,7 +290,7 @@ namespace Wirenook.AdventureTools.Editor
         {
             var fx = kit.Fx;
             var thing = kit.Stage[ThingName];
-            var effects = GameMaster.EffectsName;
+            var effects = GameMaster.LateName;
             var edgePath = kit.Path(_edge);
             GameMasterBuild.Sized(fx, "Pause Size", kit.Path(_size), thing.Value, PauseModel.Radius, PauseModel.RestingAmount, (clip, radius) =>
             {
