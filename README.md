@@ -1113,6 +1113,11 @@ python tools/stage_palette.py    # which swatches of the wirenook palette follow
 and the kit's sounds (`dice`, `pause`, `resume`) and menu icons are in
 `net.wirenook.assets`, made by its `tools/sfx.py` and `tools/icons.py`.
 
+The presence diagram (`Documentation~/presence-diagram.svg` and `.png`) is
+drawn by `python tools/presence_diagram.py`, from the menu's icons and the
+palette in `../wirenook-assets` and a copy of `PresenceModel`'s rule; it
+needs Inkscape for the PNG. Change the rule, change the copy.
+
 ## Development
 
 Requires Unity 2022.3.22f1 (see `ProjectSettings/ProjectVersion.txt`) via a VPM
