@@ -215,7 +215,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Place
-    icon: {fileID: 2800000, guid: 7cff0d853bc538443a213b37d1231c5c, type: 3}
+    icon: {fileID: 2800000, guid: 038c292af707061468311f3b182f7acf, type: 3}
     type: 102
     parameter:
       name: WN/LanternPlaced

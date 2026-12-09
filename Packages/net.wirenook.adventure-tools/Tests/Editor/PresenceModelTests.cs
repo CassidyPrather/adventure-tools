@@ -38,28 +38,28 @@ namespace Wirenook.AdventureTools.Tests
         }
 
         [Test]
-        public void ATragedianLoadsAsAGhostThatTheAudienceDoesNotSee()
+        public void ATragedianLoadsBackstageWhereTheAudienceDoesNotSeeThem()
         {
-            var ghost = Tragedian("Ghost");
+            var backstage = Tragedian("Backstage");
             foreach (var outsider in new[] { Viewer.Stranger, Viewer.Marked, Viewer.InTheAudience })
             {
-                Assert.IsFalse(PresenceModel.Seen(ghost, outsider), outsider + " sees nothing");
-                Assert.IsFalse(PresenceModel.Audible(ghost, outsider), outsider + " hears nothing");
+                Assert.IsFalse(PresenceModel.Seen(backstage, outsider), outsider + " sees nothing");
+                Assert.IsFalse(PresenceModel.Audible(backstage, outsider), outsider + " hears nothing");
             }
 
-            Assert.IsTrue(PresenceModel.Spectral(ghost, Watching));
-            Assert.IsTrue(PresenceModel.Spectral(ghost, Viewer.Self));
+            Assert.IsTrue(PresenceModel.Spectral(backstage, Watching));
+            Assert.IsTrue(PresenceModel.Spectral(backstage, Viewer.Self));
         }
 
         [Test]
         public void SeenByTheAudienceLetsTheAudienceInAsBackstage()
         {
-            var ghost = Tragedian("Ghost", toAudience: true);
-            Assert.IsTrue(PresenceModel.Seen(ghost, Viewer.InTheAudience));
-            Assert.IsTrue(PresenceModel.Audible(ghost, Viewer.InTheAudience));
-            Assert.IsTrue(PresenceModel.Spectral(ghost, Viewer.InTheAudience), "the audience sees the spectre: the players do not see this");
-            Assert.IsFalse(PresenceModel.Seen(ghost, Viewer.Stranger));
-            Assert.IsFalse(PresenceModel.Seen(Tragedian("Ghost", true, true), Viewer.InTheAudience), "invisible is invisible to the audience too");
+            var backstage = Tragedian("Backstage", toAudience: true);
+            Assert.IsTrue(PresenceModel.Seen(backstage, Viewer.InTheAudience));
+            Assert.IsTrue(PresenceModel.Audible(backstage, Viewer.InTheAudience));
+            Assert.IsTrue(PresenceModel.Spectral(backstage, Viewer.InTheAudience), "the audience sees the spectre: the players do not see this");
+            Assert.IsFalse(PresenceModel.Seen(backstage, Viewer.Stranger));
+            Assert.IsFalse(PresenceModel.Seen(Tragedian("Backstage", true, true), Viewer.InTheAudience), "invisible is invisible to the audience too");
         }
 
         [Test]
@@ -75,7 +75,7 @@ namespace Wirenook.AdventureTools.Tests
             }
 
             Assert.AreEqual(Toward.Yes, PresenceModel.HeardByAudience(Tragedian("Whisper")));
-            Assert.AreEqual(Toward.No, PresenceModel.HeardByAudience(Tragedian("Ghost")));
+            Assert.AreEqual(Toward.No, PresenceModel.HeardByAudience(Tragedian("Backstage")));
         }
 
         [Test]
@@ -100,7 +100,7 @@ namespace Wirenook.AdventureTools.Tests
             var appear = Tragedian("Appear");
             Assert.AreEqual(0.5f, PresenceModel.SpectralLevel(appear, Watching), "partly there: whole, not see-through");
             Assert.AreEqual(0.5f, PresenceModel.SpectralLevel(appear, Viewer.Self));
-            Assert.AreEqual(1f, PresenceModel.SpectralLevel(Tragedian("Ghost"), Watching), "hidden from everyone: a spectre");
+            Assert.AreEqual(1f, PresenceModel.SpectralLevel(Tragedian("Backstage"), Watching), "hidden from everyone: a spectre");
             Assert.AreEqual(0f, PresenceModel.SpectralLevel(Tragedian("Everyone"), Watching));
             Assert.AreEqual(0.5f, PresenceModel.SpectralLevel(appear, Viewer.Marked));
             Assert.IsFalse(PresenceModel.Seen(appear, Viewer.Stranger));

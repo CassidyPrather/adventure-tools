@@ -82,7 +82,7 @@ namespace Wirenook.AdventureTools.Editor
             Material = Generated + "/notice-roleplay.mat",
             Parameter = "WN/Say",
             Label = "Say",
-            Icon = "notice",
+            Icon = "say",
             FeatureId = "notice-roleplay",
             FeatureLabel = "Roleplay notices",
             Apart = true,

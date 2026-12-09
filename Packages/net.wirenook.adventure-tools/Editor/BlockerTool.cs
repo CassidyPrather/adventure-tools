@@ -180,7 +180,7 @@ namespace Wirenook.AdventureTools.Editor
         {
             kit.Parameters.Add(FeaturePrefab.SyncedBool(On(kit.Prefix)));
             var holder = kit.Child("Menu Block");
-            FeaturePrefab.MenuToggle(holder, Label, "censor", On(kit.Prefix));
+            FeaturePrefab.MenuToggle(holder, Label, "block-effects", On(kit.Prefix));
             // Among the tools' folders, in the order the kit lists the tools.
             holder.transform.SetAsLastSibling();
         }

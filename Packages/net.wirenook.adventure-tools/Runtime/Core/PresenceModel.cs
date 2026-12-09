@@ -238,7 +238,7 @@ namespace Wirenook.AdventureTools.Core
         public static readonly IReadOnlyList<PresencePreset> Presets = new[]
         {
             new PresencePreset("Everyone", Reach.Everyone, Reach.Everyone),
-            new PresencePreset("Ghost", Reach.Backstage, Reach.Backstage),
+            new PresencePreset("Backstage", Reach.Backstage, Reach.Backstage),
             new PresencePreset("Narrate", Reach.Backstage, Reach.Everyone),
             new PresencePreset("Whisper", Reach.Backstage, Reach.Chosen),
             new PresencePreset("Appear", Reach.Chosen, Reach.Chosen),

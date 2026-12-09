@@ -339,7 +339,7 @@ namespace Wirenook.AdventureTools.Editor
         public int SyncedBits => Placer.SyncedBits + (Rehearses ? 1 : 0);
 
         /// <summary>A menu switch that starts and stops aiming a thing.</summary>
-        public void MenuAim(GameObject holder, StageThing thing, string label, string icon = "drop") => Placer.MenuAim(holder, thing.Placer, label, icon);
+        public void MenuAim(GameObject holder, StageThing thing, string label, string icon = "aim") => Placer.MenuAim(holder, thing.Placer, label, icon);
 
         /// <summary>A menu button that sets a thing down at once: at the wearer's feet for one marked so, otherwise wherever the pointer's dot is.</summary>
         public void MenuNow(GameObject holder, StageThing thing, string label, string icon = "drop") => Placer.MenuNow(holder, thing.Placer, label, icon);
@@ -359,13 +359,13 @@ namespace Wirenook.AdventureTools.Editor
         public void MenuValue(GameObject holder, StageThing thing, string label, string icon) => Placer.MenuValue(holder, thing.Placer, label, icon);
 
         /// <summary>The menu switch that makes a rehearsed course live, and takes it back behind the scenes.</summary>
-        public void MenuLive(GameObject holder, string label = "Live", string icon = "seen")
+        public void MenuLive(GameObject holder, string label = "Live", string icon = "course-live")
         {
             if (!Rehearses) throw new InvalidOperationException("The stage has nothing that is rehearsed, so nothing to make live.");
             FeaturePrefab.MenuToggle(holder, label, icon, Live);
         }
 
         /// <summary>The menu button that takes everything away.</summary>
-        public void MenuClear(GameObject holder, string label = "Clear all", string icon = "pick-up") => Placer.MenuClear(holder, label, icon);
+        public void MenuClear(GameObject holder, string label = "Clear all", string icon = "clear-all") => Placer.MenuClear(holder, label, icon);
     }
 }

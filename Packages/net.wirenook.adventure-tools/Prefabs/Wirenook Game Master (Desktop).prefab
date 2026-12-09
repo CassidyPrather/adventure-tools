@@ -432,7 +432,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Turn it
-    icon: {fileID: 2800000, guid: 4c945459a12fd1748a255a0d0fec315d, type: 3}
+    icon: {fileID: 2800000, guid: 11d9194a5a9cc5741b45e71931dbb781, type: 3}
     type: 203
     parameter:
       name: 
@@ -504,7 +504,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Zone 1
-    icon: {fileID: 2800000, guid: 9f3c29fec47dcf94f8bffb8e98eb315c, type: 3}
+    icon: {fileID: 2800000, guid: 05043f93cc851bd438b85a5504793b34, type: 3}
     type: 103
     parameter:
       name: 
@@ -569,7 +569,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Aim the way out
-    icon: {fileID: 2800000, guid: f0506297cf723404da48ac2703a4d6af, type: 3}
+    icon: {fileID: 2800000, guid: 29f07e781d7649946bc6f58c0b0f2972, type: 3}
     type: 102
     parameter:
       name: GM/Stage/Aim
@@ -634,7 +634,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Aim
-    icon: {fileID: 2800000, guid: 7cff0d853bc538443a213b37d1231c5c, type: 3}
+    icon: {fileID: 2800000, guid: 0b1ad2227a3d5364f8188305faad5803, type: 3}
     type: 102
     parameter:
       name: GM/Stage/Aim
@@ -896,7 +896,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Backstage only
-    icon: {fileID: 2800000, guid: 6f29d6efa45b1574a9e1bf671ef5cfff, type: 3}
+    icon: {fileID: 2800000, guid: 88e62d1d5b6643e4281368c80ceb79f9, type: 3}
     type: 102
     parameter:
       name: GM/Zone1/Backstage
@@ -1026,7 +1026,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Roll in secret
-    icon: {fileID: 2800000, guid: 5399a68ec71bc804b80df50ce3f72a33, type: 3}
+    icon: {fileID: 2800000, guid: 841774d882116a246ae549f4f777d4d7, type: 3}
     type: 102
     parameter:
       name: GM/Dice/Secret
@@ -1238,7 +1238,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Damage
-    icon: {fileID: 2800000, guid: 4325ce423d7f3d848a5e3b944918d203, type: 3}
+    icon: {fileID: 2800000, guid: da84d516fb7b2554b8f6cde630b8f221, type: 3}
     type: 102
     parameter:
       name: GM/Key/Trait
@@ -1303,7 +1303,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Size
-    icon: {fileID: 2800000, guid: 9f3c29fec47dcf94f8bffb8e98eb315c, type: 3}
+    icon: {fileID: 2800000, guid: 53bed8ab78ae56e4eb7cc59428b1c357, type: 3}
     type: 203
     parameter:
       name: 
@@ -1421,7 +1421,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: 2d6
-    icon: {fileID: 2800000, guid: 6656387ecdce6864da59ae3813298aa2, type: 3}
+    icon: {fileID: 2800000, guid: 3463ba98e2a809449ae7de04c3e5ae94, type: 3}
     type: 101
     parameter:
       name: GM/Dice/Throw
@@ -1995,7 +1995,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Aim
-    icon: {fileID: 2800000, guid: 7cff0d853bc538443a213b37d1231c5c, type: 3}
+    icon: {fileID: 2800000, guid: 0b1ad2227a3d5364f8188305faad5803, type: 3}
     type: 102
     parameter:
       name: GM/Stage/Aim
@@ -2344,7 +2344,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: 1d6
-    icon: {fileID: 2800000, guid: 6656387ecdce6864da59ae3813298aa2, type: 3}
+    icon: {fileID: 2800000, guid: 07fec2067fa12be4594f0a04b2bc696e, type: 3}
     type: 101
     parameter:
       name: GM/Dice/Throw
@@ -2710,7 +2710,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: ConsumableFood
-    icon: {fileID: 2800000, guid: f01dbcfdd5a316a46bc1df556c77ab4a, type: 3}
+    icon: {fileID: 2800000, guid: bdc7c0523423040469d51d86299f2717, type: 3}
     type: 102
     parameter:
       name: GM/Key/Trait
@@ -2775,7 +2775,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Light when I point
-    icon: {fileID: 2800000, guid: 8496e0b5b2788e147939a38dcf8a3bcd, type: 3}
+    icon: {fileID: 2800000, guid: 447e4d294847cfa43adf833b92070850, type: 3}
     type: 102
     parameter:
       name: GM/Finger/Gestures
@@ -2840,7 +2840,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Projectile
-    icon: {fileID: 2800000, guid: 4325ce423d7f3d848a5e3b944918d203, type: 3}
+    icon: {fileID: 2800000, guid: fc277d73c2adf8c4c9f4ab7ee5c6c049, type: 3}
     type: 102
     parameter:
       name: GM/Key/Trait
@@ -2967,7 +2967,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Skeleton key
-    icon: {fileID: 2800000, guid: c2dfcf5d32dcb474a9b5875950d1e812, type: 3}
+    icon: {fileID: 2800000, guid: ee13b12250671f6479eff130f5d5f2e5, type: 3}
     type: 102
     parameter:
       name: GM/Key
@@ -3123,7 +3123,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Harm
-    icon: {fileID: 2800000, guid: 4325ce423d7f3d848a5e3b944918d203, type: 3}
+    icon: {fileID: 2800000, guid: a531cee493337224399bd37236c457d5, type: 3}
     type: 103
     parameter:
       name: 
@@ -3188,7 +3188,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Backstage sees secrets
-    icon: {fileID: 2800000, guid: 6f29d6efa45b1574a9e1bf671ef5cfff, type: 3}
+    icon: {fileID: 2800000, guid: b64c9ba1e85ce614f839453f453c2ae0, type: 3}
     type: 102
     parameter:
       name: GM/Dice/Share
@@ -3285,7 +3285,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Weapon
-    icon: {fileID: 2800000, guid: 4325ce423d7f3d848a5e3b944918d203, type: 3}
+    icon: {fileID: 2800000, guid: b04201eb22016544caff9db1cf25a2f8, type: 3}
     type: 102
     parameter:
       name: GM/Key/Trait
@@ -3382,7 +3382,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Dye
-    icon: {fileID: 2800000, guid: 3aa2ff7f3519eff4795e4d4083960fe3, type: 3}
+    icon: {fileID: 2800000, guid: 0611524ece463d24f82f40887f779531, type: 3}
     type: 102
     parameter:
       name: GM/Key/Trait
@@ -3588,7 +3588,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Aim
-    icon: {fileID: 2800000, guid: 7cff0d853bc538443a213b37d1231c5c, type: 3}
+    icon: {fileID: 2800000, guid: 0b1ad2227a3d5364f8188305faad5803, type: 3}
     type: 102
     parameter:
       name: GM/Stage/Aim
@@ -4422,7 +4422,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: ConsumableDrink
-    icon: {fileID: 2800000, guid: f01dbcfdd5a316a46bc1df556c77ab4a, type: 3}
+    icon: {fileID: 2800000, guid: 8319f0e7d523011429a5f5b56fbbdee9, type: 3}
     type: 102
     parameter:
       name: GM/Key/Trait
@@ -4487,7 +4487,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Aim the door
-    icon: {fileID: 2800000, guid: 81cf2697c7c3a0c47b17680e4d6455a0, type: 3}
+    icon: {fileID: 2800000, guid: 256f295dece40bb43bea392c0906a31e, type: 3}
     type: 102
     parameter:
       name: GM/Stage/Aim
@@ -4552,7 +4552,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: 1d20
-    icon: {fileID: 2800000, guid: 6656387ecdce6864da59ae3813298aa2, type: 3}
+    icon: {fileID: 2800000, guid: 5cc6a8425b7868c4bba8841910ec0f58, type: 3}
     type: 101
     parameter:
       name: GM/Dice/Throw
@@ -4617,7 +4617,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Turn it
-    icon: {fileID: 2800000, guid: 4c945459a12fd1748a255a0d0fec315d, type: 3}
+    icon: {fileID: 2800000, guid: 11d9194a5a9cc5741b45e71931dbb781, type: 3}
     type: 203
     parameter:
       name: 
@@ -5578,7 +5578,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Backstage only
-    icon: {fileID: 2800000, guid: 6f29d6efa45b1574a9e1bf671ef5cfff, type: 3}
+    icon: {fileID: 2800000, guid: 88e62d1d5b6643e4281368c80ceb79f9, type: 3}
     type: 102
     parameter:
       name: GM/Zone3/Backstage
@@ -5676,7 +5676,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Craft
-    icon: {fileID: 2800000, guid: 3aa2ff7f3519eff4795e4d4083960fe3, type: 3}
+    icon: {fileID: 2800000, guid: 08bd972aba9c06143be5e6033049c185, type: 3}
     type: 103
     parameter:
       name: 
@@ -5775,7 +5775,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Pause
-    icon: {fileID: 2800000, guid: e2d8adc1e1591544bb592a206ffe1dfe, type: 3}
+    icon: {fileID: 2800000, guid: 759d81f0aabed174a976895a538ff1b9, type: 3}
     type: 103
     parameter:
       name: 
@@ -5840,7 +5840,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: DamageSharp
-    icon: {fileID: 2800000, guid: 4325ce423d7f3d848a5e3b944918d203, type: 3}
+    icon: {fileID: 2800000, guid: eb7bcd59c350c6f40ac0bc9bb2ddf299, type: 3}
     type: 102
     parameter:
       name: GM/Key/Trait
@@ -5939,7 +5939,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Food
-    icon: {fileID: 2800000, guid: f01dbcfdd5a316a46bc1df556c77ab4a, type: 3}
+    icon: {fileID: 2800000, guid: af9a10fe92db82440a89c18a0c34e6b8, type: 3}
     type: 103
     parameter:
       name: 
@@ -6235,7 +6235,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Size
-    icon: {fileID: 2800000, guid: 9f3c29fec47dcf94f8bffb8e98eb315c, type: 3}
+    icon: {fileID: 2800000, guid: 53bed8ab78ae56e4eb7cc59428b1c357, type: 3}
     type: 203
     parameter:
       name: 
@@ -8203,7 +8203,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Door open
-    icon: {fileID: 2800000, guid: 81cf2697c7c3a0c47b17680e4d6455a0, type: 3}
+    icon: {fileID: 2800000, guid: 7f7f548899678e449b21ecc715dfbf54, type: 3}
     type: 102
     parameter:
       name: GM/Stage/Door
@@ -8268,7 +8268,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Clear all
-    icon: {fileID: 2800000, guid: 6538cef9f2165dc48b07d5325d04c017, type: 3}
+    icon: {fileID: 2800000, guid: bb0444d643c71024281764db8355184e, type: 3}
     type: 101
     parameter:
       name: GM/Stage/Clear
@@ -8333,7 +8333,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Turn it
-    icon: {fileID: 2800000, guid: 4c945459a12fd1748a255a0d0fec315d, type: 3}
+    icon: {fileID: 2800000, guid: 11d9194a5a9cc5741b45e71931dbb781, type: 3}
     type: 203
     parameter:
       name: 
@@ -8399,7 +8399,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Pause here
-    icon: {fileID: 2800000, guid: e2d8adc1e1591544bb592a206ffe1dfe, type: 3}
+    icon: {fileID: 2800000, guid: 0573180fdfe999a4c91825960e53ea6e, type: 3}
     type: 101
     parameter:
       name: GM/Stage/Now
@@ -8829,7 +8829,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Zones
-    icon: {fileID: 2800000, guid: 9f3c29fec47dcf94f8bffb8e98eb315c, type: 3}
+    icon: {fileID: 2800000, guid: dd6a563809c66f149a80cad9cb05d718, type: 3}
     type: 103
     parameter:
       name: 
@@ -9241,7 +9241,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Send
-    icon: {fileID: 2800000, guid: 3ac87f0f824df8c44a87bad0ce9db5c3, type: 3}
+    icon: {fileID: 2800000, guid: 32491659d5bb07643abae90e7193617a, type: 3}
     type: 103
     parameter:
       name: 
@@ -9371,7 +9371,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: 'Leads there (off: to me)'
-    icon: {fileID: 2800000, guid: d116976fff5e7ee438b1ce5c9799b1ab, type: 3}
+    icon: {fileID: 2800000, guid: 371852d8a6d62d546bf390f1acebe5b4, type: 3}
     type: 102
     parameter:
       name: GM/Stage/Exit
@@ -9556,7 +9556,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Backstage only
-    icon: {fileID: 2800000, guid: 6f29d6efa45b1574a9e1bf671ef5cfff, type: 3}
+    icon: {fileID: 2800000, guid: 88e62d1d5b6643e4281368c80ceb79f9, type: 3}
     type: 102
     parameter:
       name: GM/Zone2/Backstage
@@ -9690,7 +9690,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Pointer
-    icon: {fileID: 2800000, guid: 7fe20c8946cbee0429f6edd07650e460, type: 3}
+    icon: {fileID: 2800000, guid: d1df160fa1a53b44ea94267ca4f6eedf, type: 3}
     type: 103
     parameter:
       name: 
@@ -9971,7 +9971,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Hot
-    icon: {fileID: 2800000, guid: 1671e39f8c621f446bea2da17825d408, type: 3}
+    icon: {fileID: 2800000, guid: 7804f361073f59742ae1d812cfd2a3c9, type: 3}
     type: 102
     parameter:
       name: GM/Key/Trait
@@ -10036,7 +10036,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Ammunition
-    icon: {fileID: 2800000, guid: 32d7f05b2d8f3a249ab2a3b4c5c3217d, type: 3}
+    icon: {fileID: 2800000, guid: 0ed2e9cd3a13dd149bd8b93185522077, type: 3}
     type: 102
     parameter:
       name: GM/Key/Trait
@@ -10134,7 +10134,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Heat
-    icon: {fileID: 2800000, guid: 1671e39f8c621f446bea2da17825d408, type: 3}
+    icon: {fileID: 2800000, guid: b810725cb0135774382f80042aadf0e1, type: 3}
     type: 103
     parameter:
       name: 
@@ -10201,7 +10201,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Gear
-    icon: {fileID: 2800000, guid: 32d7f05b2d8f3a249ab2a3b4c5c3217d, type: 3}
+    icon: {fileID: 2800000, guid: 91d51a43e9ddf2946ad57c8dca89aea2, type: 3}
     type: 103
     parameter:
       name: 
@@ -10464,7 +10464,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Freezer
-    icon: {fileID: 2800000, guid: 47135546c3a7c6941b7ade1d1bebe54e, type: 3}
+    icon: {fileID: 2800000, guid: d3e70f94eab8d514a87368ef89246754, type: 3}
     type: 102
     parameter:
       name: GM/Key/Trait
@@ -10529,7 +10529,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Wet
-    icon: {fileID: 2800000, guid: 36a809ad06d0c8f448bbad078e6f29e1, type: 3}
+    icon: {fileID: 2800000, guid: addfe748d97e4584c971169cd47fa2ac, type: 3}
     type: 102
     parameter:
       name: GM/Key/Trait
@@ -10710,7 +10710,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Zone 2
-    icon: {fileID: 2800000, guid: 9f3c29fec47dcf94f8bffb8e98eb315c, type: 3}
+    icon: {fileID: 2800000, guid: d3c0073480f380746a9a41e6b7b56fda, type: 3}
     type: 103
     parameter:
       name: 
@@ -11057,7 +11057,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Turn it
-    icon: {fileID: 2800000, guid: 4c945459a12fd1748a255a0d0fec315d, type: 3}
+    icon: {fileID: 2800000, guid: 11d9194a5a9cc5741b45e71931dbb781, type: 3}
     type: 203
     parameter:
       name: 
@@ -11188,7 +11188,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Size
-    icon: {fileID: 2800000, guid: 9f3c29fec47dcf94f8bffb8e98eb315c, type: 3}
+    icon: {fileID: 2800000, guid: 53bed8ab78ae56e4eb7cc59428b1c357, type: 3}
     type: 203
     parameter:
       name: 
@@ -11254,7 +11254,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: 2d20
-    icon: {fileID: 2800000, guid: 6656387ecdce6864da59ae3813298aa2, type: 3}
+    icon: {fileID: 2800000, guid: b20f18bcba55e374a8d5ea8f659f18c8, type: 3}
     type: 101
     parameter:
       name: GM/Dice/Throw
@@ -12711,7 +12711,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Zone 3
-    icon: {fileID: 2800000, guid: 9f3c29fec47dcf94f8bffb8e98eb315c, type: 3}
+    icon: {fileID: 2800000, guid: 4a41868a0a8ec1d47b6571a4b15ae9b1, type: 3}
     type: 103
     parameter:
       name: 
@@ -12863,7 +12863,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Block obnoxious effects
-    icon: {fileID: 2800000, guid: 70bef9fa7b685624abfdd4ad15f6d072, type: 3}
+    icon: {fileID: 2800000, guid: 0e528932684048140bad825562537b3a, type: 3}
     type: 102
     parameter:
       name: GM/Block
@@ -13385,7 +13385,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Size
-    icon: {fileID: 2800000, guid: 9f3c29fec47dcf94f8bffb8e98eb315c, type: 3}
+    icon: {fileID: 2800000, guid: 53bed8ab78ae56e4eb7cc59428b1c357, type: 3}
     type: 203
     parameter:
       name: 

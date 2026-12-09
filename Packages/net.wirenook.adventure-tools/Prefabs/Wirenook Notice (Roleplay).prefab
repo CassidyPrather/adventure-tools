@@ -227,7 +227,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Say
-    icon: {fileID: 2800000, guid: 5bb14ced449f767438a503082d4c663a, type: 3}
+    icon: {fileID: 2800000, guid: 18821912c78442e40a36e7671b0b05ce, type: 3}
     type: 103
     parameter:
       name: 
@@ -323,7 +323,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Your turn
-    icon: {fileID: 2800000, guid: 68453d02193598b4cac18c7248d1b498, type: 3}
+    icon: {fileID: 2800000, guid: 756d74f768a228c408b550d7022ada38, type: 3}
     type: 102
     parameter:
       name: WN/Say
@@ -388,7 +388,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Cards up
-    icon: {fileID: 2800000, guid: 5bb14ced449f767438a503082d4c663a, type: 3}
+    icon: {fileID: 2800000, guid: 51601a127fd49aa4b8145df9a96625b0, type: 3}
     type: 102
     parameter:
       name: WN/Say
@@ -453,7 +453,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Short break
-    icon: {fileID: 2800000, guid: c2b87db938d5ff04b84797149051430c, type: 3}
+    icon: {fileID: 2800000, guid: e701a8af5884e164b91dba4533aa5c14, type: 3}
     type: 102
     parameter:
       name: WN/Say
@@ -678,7 +678,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Cards down
-    icon: {fileID: 2800000, guid: c70aa0218a4373a4c9d6fb416f6f850a, type: 3}
+    icon: {fileID: 2800000, guid: e4ae0b78405276342b7152f5be75d53a, type: 3}
     type: 102
     parameter:
       name: WN/Say
@@ -743,7 +743,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: One at a time
-    icon: {fileID: 2800000, guid: 0cf8221be5d184b4aa363934c82a0ac2, type: 3}
+    icon: {fileID: 2800000, guid: 18beea1c8e6621641a095c01cd05792b, type: 3}
     type: 102
     parameter:
       name: WN/Say
@@ -808,7 +808,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Time passes
-    icon: {fileID: 2800000, guid: 3ae26df7d875afa4f9a10421b9d31ee6, type: 3}
+    icon: {fileID: 2800000, guid: 1358433eb5f6f664da82885cf3487532, type: 3}
     type: 102
     parameter:
       name: WN/Say
@@ -873,7 +873,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Gather round
-    icon: {fileID: 2800000, guid: f0506297cf723404da48ac2703a4d6af, type: 3}
+    icon: {fileID: 2800000, guid: c31a397a7ad022a45833fcc406f06bd6, type: 3}
     type: 102
     parameter:
       name: WN/Say

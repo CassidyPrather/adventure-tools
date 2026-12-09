@@ -97,6 +97,25 @@ Shader "Wirenook/Beacon"
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
+            // The view's right and up with the roll taken out, so that what is
+            // drawn facing a viewer stays level with the ground when they tilt
+            // their head to one side. Looking straight up or down there is no level to
+            // take, and the view's own axes come back as the view gets that steep.
+            void LevelAxes(out float3 right, out float3 up, out float3 forward)
+            {
+                float3 viewRight = normalize(unity_CameraToWorld._m00_m10_m20);
+                float3 viewUp = normalize(unity_CameraToWorld._m01_m11_m21);
+                forward = normalize(unity_CameraToWorld._m02_m12_m22);
+                // -1 for a camera that draws a reflection.
+                float handed = dot(cross(viewUp, forward), viewRight) < 0.0 ? -1.0 : 1.0;
+                float3 level = handed * cross(float3(0, 1, 0), forward);
+                float steep = length(level);
+                level = steep > 1e-4 ? level / steep : viewRight;
+                right = lerp(viewRight, level, smoothstep(0.1, 0.35, steep));
+                right = dot(right, right) > 1e-6 ? normalize(right) : viewRight;
+                up = handed * cross(forward, right);
+            }
+
             v2f vert(appdata v)
             {
                 v2f o;
@@ -131,8 +150,11 @@ Shader "Wirenook/Beacon"
                 bool hidden = range > _Range || opacity <= 0.001;
                 if (v.kind.x < 0.5)
                 {
+                    // The pin stands upright over the wearer however the viewer's head is tilted.
+                    float3 levelRight, levelUp, levelForward;
+                    LevelAxes(levelRight, levelUp, levelForward);
                     float size = max(_PinSize, range * _PinAngle);
-                    world = target + right * ((v.uv.x - 0.5) * size) + up * (v.uv.y * size);
+                    world = target + levelRight * ((v.uv.x - 0.5) * size) + levelUp * (v.uv.y * size);
                 }
                 else
                 {

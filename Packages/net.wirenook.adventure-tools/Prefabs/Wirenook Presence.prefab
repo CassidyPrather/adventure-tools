@@ -49,7 +49,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Heard by everyone
-    icon: {fileID: 2800000, guid: 372219e890e8ab5418395b6c84d6c018, type: 3}
+    icon: {fileID: 2800000, guid: c1904005bfc11dc44b2b51f27a425b47, type: 3}
     type: 102
     parameter:
       name: Presence/Heard
@@ -218,7 +218,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Mark (hold)
-    icon: {fileID: 2800000, guid: e263a5d5289c1ab4aa8bdbe3552e35a6, type: 3}
+    icon: {fileID: 2800000, guid: cd903e9a1022f7441a95ce1d55b3412e, type: 3}
     type: 101
     parameter:
       name: SelectiveAnimation/Mark
@@ -283,7 +283,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Shown to everyone
-    icon: {fileID: 2800000, guid: cee2e23655c39544e90f5ad540d83c43, type: 3}
+    icon: {fileID: 2800000, guid: a0c69140f1e8c8f45bc0cf43e5b17280, type: 3}
     type: 102
     parameter:
       name: Presence/Shown
@@ -551,7 +551,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Clear all
-    icon: {fileID: 2800000, guid: 4c945459a12fd1748a255a0d0fec315d, type: 3}
+    icon: {fileID: 2800000, guid: bb0444d643c71024281764db8355184e, type: 3}
     type: 101
     parameter:
       name: SelectiveAnimation/ClearAsk
@@ -779,7 +779,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Aim
-    icon: {fileID: 2800000, guid: 68453d02193598b4cac18c7248d1b498, type: 3}
+    icon: {fileID: 2800000, guid: 0b1ad2227a3d5364f8188305faad5803, type: 3}
     type: 102
     parameter:
       name: SelectiveAnimation/Aim
@@ -932,7 +932,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: See the audience
-    icon: {fileID: 2800000, guid: cee2e23655c39544e90f5ad540d83c43, type: 3}
+    icon: {fileID: 2800000, guid: 36ea4cb6b271d72489f61272ffbb94bf, type: 3}
     type: 102
     parameter:
       name: Presence/SeeAudience
@@ -1123,7 +1123,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Heard by the chosen
-    icon: {fileID: 2800000, guid: 68453d02193598b4cac18c7248d1b498, type: 3}
+    icon: {fileID: 2800000, guid: ddd8d972dd33d51428c27eacc2cbf437, type: 3}
     type: 102
     parameter:
       name: Presence/Heard
@@ -1188,7 +1188,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Narrate
-    icon: {fileID: 2800000, guid: 0cf8221be5d184b4aa363934c82a0ac2, type: 3}
+    icon: {fileID: 2800000, guid: 8a47a78f9eb755d4c84fad3a966e8e94, type: 3}
     type: 102
     parameter:
       name: Presence/Preset
@@ -1330,7 +1330,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Shown to the chosen
-    icon: {fileID: 2800000, guid: 68453d02193598b4cac18c7248d1b498, type: 3}
+    icon: {fileID: 2800000, guid: f01f8488205031f4a9c6fd70eb681064, type: 3}
     type: 102
     parameter:
       name: Presence/Shown
@@ -1623,6 +1623,71 @@ MonoBehaviour:
   AffectsRotationX: 1
   AffectsRotationY: 1
   AffectsRotationZ: 1
+--- !u!1 &4466190445750273839
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7933937639426897012}
+  - component: {fileID: 3025990157261035819}
+  m_Layer: 0
+  m_Name: Menu Backstage
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7933937639426897012
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4466190445750273839}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1492908691079557734}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3025990157261035819
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4466190445750273839}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b29d45007c5493d926d2cd45a489529, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _modularAvatarVersionTag:
+    UpdatedAtVersion: 1.18.7
+    MinimumVersion: 1.18.0
+  Control:
+    name: Backstage
+    icon: {fileID: 2800000, guid: 53cb8fff932f60e4996e875cdda2406f, type: 3}
+    type: 102
+    parameter:
+      name: Presence/Preset
+    value: 2
+    style: 0
+    subMenu: {fileID: 0}
+    subParameters: []
+    labels: []
+  MenuSource: 0
+  menuSource_otherObjectChildren: {fileID: 0}
+  isSynced: 0
+  isSaved: 0
+  isDefault: 0
+  automaticValue: 0
+  label: Backstage
 --- !u!1 &4486894570998612949
 GameObject:
   m_ObjectHideFlags: 0
@@ -1745,7 +1810,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Choose
-    icon: {fileID: 2800000, guid: 68453d02193598b4cac18c7248d1b498, type: 3}
+    icon: {fileID: 2800000, guid: e43c69f79f17601419291bea450e8b21, type: 3}
     type: 103
     parameter:
       name: 
@@ -2084,7 +2149,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Heard by no one
-    icon: {fileID: 2800000, guid: f26aa89f2973ad447af19ca3878d38bf, type: 3}
+    icon: {fileID: 2800000, guid: b1195b050c141be48a9d68e1c637992e, type: 3}
     type: 102
     parameter:
       name: Presence/Heard
@@ -2132,71 +2197,6 @@ Transform:
   - {fileID: 3384539061631561715}
   m_Father: {fileID: 6891984977073664940}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &6640892975956492860
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 899266612842574426}
-  - component: {fileID: 6765239365389146937}
-  m_Layer: 0
-  m_Name: Menu Ghost
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &899266612842574426
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6640892975956492860}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1492908691079557734}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &6765239365389146937
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6640892975956492860}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3b29d45007c5493d926d2cd45a489529, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _modularAvatarVersionTag:
-    UpdatedAtVersion: 1.18.7
-    MinimumVersion: 1.18.0
-  Control:
-    name: Ghost
-    icon: {fileID: 2800000, guid: 6f29d6efa45b1574a9e1bf671ef5cfff, type: 3}
-    type: 102
-    parameter:
-      name: Presence/Preset
-    value: 2
-    style: 0
-    subMenu: {fileID: 0}
-    subParameters: []
-    labels: []
-  MenuSource: 0
-  menuSource_otherObjectChildren: {fileID: 0}
-  isSynced: 0
-  isSaved: 0
-  isDefault: 0
-  automaticValue: 0
-  label: Ghost
 --- !u!1 &6686111169862388805
 GameObject:
   m_ObjectHideFlags: 0
@@ -2278,7 +2278,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Everyone
-    icon: {fileID: 2800000, guid: cee2e23655c39544e90f5ad540d83c43, type: 3}
+    icon: {fileID: 2800000, guid: fae02585019cc8f46851eb92d3819d3f, type: 3}
     type: 102
     parameter:
       name: Presence/Preset
@@ -2380,15 +2380,15 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 2371123449949744606}
+  - {fileID: 7933937639426897012}
+  - {fileID: 9178274124466491633}
+  - {fileID: 8497990624949152890}
+  - {fileID: 3298894584496849136}
   - {fileID: 1137820478382053497}
   - {fileID: 8896919417994337756}
   - {fileID: 7459189001447769828}
   - {fileID: 3778410377786212599}
-  - {fileID: 2371123449949744606}
-  - {fileID: 899266612842574426}
-  - {fileID: 9178274124466491633}
-  - {fileID: 8497990624949152890}
-  - {fileID: 3298894584496849136}
   - {fileID: 8056597821224201946}
   - {fileID: 7015570874062616375}
   - {fileID: 6891984977073664940}
@@ -3057,7 +3057,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Shown to no one
-    icon: {fileID: 2800000, guid: 5399a68ec71bc804b80df50ce3f72a33, type: 3}
+    icon: {fileID: 2800000, guid: 687759d36ced8f242b74fccd5173e733, type: 3}
     type: 102
     parameter:
       name: Presence/Shown
@@ -3122,7 +3122,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Seen by the audience
-    icon: {fileID: 2800000, guid: 6f29d6efa45b1574a9e1bf671ef5cfff, type: 3}
+    icon: {fileID: 2800000, guid: 1669f62d9f99fbc4e88dca9a544434ab, type: 3}
     type: 102
     parameter:
       name: Presence/ToAudience
@@ -3679,7 +3679,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Unmark (hold)
-    icon: {fileID: 2800000, guid: 3f9cc16717afd6646af1805a206a85f2, type: 3}
+    icon: {fileID: 2800000, guid: 029884b30dbafc64e83126b02f7e5540, type: 3}
     type: 101
     parameter:
       name: SelectiveAnimation/Unmark
@@ -3744,7 +3744,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Whisper
-    icon: {fileID: 2800000, guid: 372219e890e8ab5418395b6c84d6c018, type: 3}
+    icon: {fileID: 2800000, guid: 81f97687834505a47885c4082d6c42c3, type: 3}
     type: 102
     parameter:
       name: Presence/Preset
@@ -3919,7 +3919,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Appear
-    icon: {fileID: 2800000, guid: 68453d02193598b4cac18c7248d1b498, type: 3}
+    icon: {fileID: 2800000, guid: f15633779a7c0f64688ff84dd7ab0c0e, type: 3}
     type: 102
     parameter:
       name: Presence/Preset
@@ -3984,7 +3984,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Fists as buttons
-    icon: {fileID: 2800000, guid: 8496e0b5b2788e147939a38dcf8a3bcd, type: 3}
+    icon: {fileID: 2800000, guid: c789e7d0f18df04438b948011350f757, type: 3}
     type: 102
     parameter:
       name: SelectiveAnimation/Hands

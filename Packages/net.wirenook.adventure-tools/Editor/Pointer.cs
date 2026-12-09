@@ -323,7 +323,7 @@ namespace Wirenook.AdventureTools.Editor
             FeaturePrefab.MenuToggle(FeaturePrefab.Child(folder, "Menu Light"), "Finger light", "finger-light", Light);
             FeaturePrefab.MenuToggle(FeaturePrefab.Child(folder, "Menu Laser"), "Laser", "laser-pointer", Laser);
             var gestures = FeaturePrefab.Child(folder, "Menu Gestures");
-            FeaturePrefab.MenuToggle(gestures, "Light when I point", "gestures", Gestures);
+            FeaturePrefab.MenuToggle(gestures, "Light when I point", "point-light", Gestures);
             gestures.GetComponent<ModularAvatarMenuItem>().isSaved = true;
         }
     }

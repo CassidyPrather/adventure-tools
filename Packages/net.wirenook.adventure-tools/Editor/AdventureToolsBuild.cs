@@ -300,7 +300,7 @@ namespace Wirenook.AdventureTools.Editor
                 {
                     FeaturePrefab.MenuFolder(root, light.Label, light.Id);
                     FeaturePrefab.MenuToggle(FeaturePrefab.Child(root, "Menu Hold"), light.Label, light.Id, LightParameter, light.Choice);
-                    FeaturePrefab.MenuToggle(FeaturePrefab.Child(root, "Menu Place"), "Place", "drop", light.Placed);
+                    FeaturePrefab.MenuToggle(FeaturePrefab.Child(root, "Menu Place"), "Place", "place", light.Placed);
                 }
                 else
                 {
@@ -691,7 +691,7 @@ namespace Wirenook.AdventureTools.Editor
             FeaturePrefab.Edit(bundlePath, root =>
             {
                 FeaturePrefab.InstallMenu(root);
-                FeaturePrefab.MenuFolder(root, "Tools", "more");
+                FeaturePrefab.MenuFolder(root, "Tools", "tools");
                 var wanted = toolPrefabs.Select(path => AssetDatabase.LoadAssetAtPath<GameObject>(path)).ToList();
 
                 // A set built before the tools were rearranged holds ones that

@@ -120,19 +120,19 @@ namespace Wirenook.AdventureTools.Editor
 
         public void Menu(GameMaster kit)
         {
-            var folder = kit.Folder("Zones", "zone");
+            var folder = kit.Folder("Zones", "zones");
             for (var zone = 1; zone <= Count; zone++)
             {
                 var thing = kit.Stage[Name(zone)];
                 kit.Parameters.Add(FeaturePrefab.SyncedBool(BackstageOnly(kit.Prefix, zone)));
 
                 var own = FeaturePrefab.Child(folder, "Menu " + Name(zone));
-                FeaturePrefab.MenuFolder(own, Name(zone), "zone");
+                FeaturePrefab.MenuFolder(own, Name(zone), "zone-" + zone);
                 kit.Stage.MenuAim(FeaturePrefab.Child(own, "Menu Aim"), thing, "Aim");
                 kit.Stage.MenuSet(FeaturePrefab.Child(own, "Menu Set"));
                 kit.Stage.MenuShown(FeaturePrefab.Child(own, "Menu Shown"), thing, "Shown");
-                FeaturePrefab.MenuToggle(FeaturePrefab.Child(own, "Menu Backstage"), "Backstage only", "presence", BackstageOnly(kit.Prefix, zone));
-                kit.Stage.MenuValue(FeaturePrefab.Child(own, "Menu Size"), thing, "Size", "zone");
+                FeaturePrefab.MenuToggle(FeaturePrefab.Child(own, "Menu Backstage"), "Backstage only", "backstage-only", BackstageOnly(kit.Prefix, zone));
+                kit.Stage.MenuValue(FeaturePrefab.Child(own, "Menu Size"), thing, "Size", "size");
             }
         }
     }
@@ -338,10 +338,10 @@ namespace Wirenook.AdventureTools.Editor
         public void Menu(GameMaster kit)
         {
             var thing = kit.Stage[ThingName];
-            var folder = kit.Folder("Pause", "pause");
-            kit.Stage.MenuNow(FeaturePrefab.Child(folder, "Menu Here"), thing, "Pause here", "pause");
+            var folder = kit.Folder("Pause", "pause-zone");
+            kit.Stage.MenuNow(FeaturePrefab.Child(folder, "Menu Here"), thing, "Pause here", "pause-here");
             kit.Stage.MenuShown(FeaturePrefab.Child(folder, "Menu Paused"), thing, "Paused", "pause");
-            kit.Stage.MenuValue(FeaturePrefab.Child(folder, "Menu Size"), thing, "Size", "zone");
+            kit.Stage.MenuValue(FeaturePrefab.Child(folder, "Menu Size"), thing, "Size", "size");
         }
     }
 
@@ -365,7 +365,7 @@ namespace Wirenook.AdventureTools.Editor
 
         public void Menu(GameMaster kit)
         {
-            kit.Pointer.AddMenu(kit.Folder("Pointer", "finger-light"));
+            kit.Pointer.AddMenu(kit.Folder("Pointer", "pointer"));
         }
     }
 }

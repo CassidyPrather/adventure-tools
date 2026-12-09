@@ -16,32 +16,32 @@
     {
       "id": "Follow me",
       "label": "Follow\nme",
-      "icon": "catch-up"
+      "icon": "notice-follow"
     },
     {
       "id": "Wait up",
       "label": "Wait up",
-      "icon": "info"
+      "icon": "notice-wait"
     },
     {
       "id": "Regroup",
       "label": "Regroup",
-      "icon": "teleport-pair"
+      "icon": "regroup"
     },
     {
       "id": "Look here",
       "label": "Look\nhere",
-      "icon": "laser-pointer"
+      "icon": "notice-look"
     },
     {
       "id": "Back soon",
       "label": "Back\nsoon",
-      "icon": "seat"
+      "icon": "notice-back-soon"
     },
     {
       "id": "All clear",
       "label": "All clear",
-      "icon": "wirenook"
+      "icon": "notice-all-clear"
     }
   ]
 }

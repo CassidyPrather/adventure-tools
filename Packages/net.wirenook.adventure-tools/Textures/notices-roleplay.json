@@ -6,37 +6,37 @@
     {
       "id": "Cards up",
       "label": "Cards\nup",
-      "icon": "notice"
+      "icon": "say-cards-up"
     },
     {
       "id": "Cards down",
       "label": "Cards\ndown",
-      "icon": "away"
+      "icon": "say-cards-down"
     },
     {
       "id": "Your turn",
       "label": "Your\nturn",
-      "icon": "target"
+      "icon": "say-your-turn"
     },
     {
       "id": "One at a time",
       "label": "One at\na time",
-      "icon": "megaphone"
+      "icon": "say-one-at-a-time"
     },
     {
       "id": "Time passes",
       "label": "Time\npasses",
-      "icon": "nap"
+      "icon": "say-time-passes"
     },
     {
       "id": "Short break",
       "label": "Short\nbreak",
-      "icon": "seat"
+      "icon": "say-short-break"
     },
     {
       "id": "Gather round",
       "label": "Gather\nround",
-      "icon": "teleport-pair"
+      "icon": "regroup"
     }
   ]
 }

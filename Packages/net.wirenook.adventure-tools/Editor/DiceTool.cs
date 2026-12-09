@@ -53,6 +53,12 @@ namespace Wirenook.AdventureTools.Editor
         public static string Second(string prefix) => prefix + "/Dice/B";
         public static string Kind(string prefix, int bit) => prefix + "/Dice/Kind" + bit;
         public static string Secret(string prefix) => prefix + "/Dice/Secret";
+
+        /// <summary>Each roll's own button in the menu.</summary>
+        private static readonly Dictionary<Roll, string> RollIcons = new Dictionary<Roll, string>
+        {
+            { Roll.Coin, "coin" }, { Roll.D6, "roll-d6" }, { Roll.TwoD6, "roll-2d6" }, { Roll.D20, "roll-d20" }, { Roll.TwoD20, "roll-2d20" },
+        };
         public static string Share(string prefix) => prefix + "/Dice/Share";
         public static string Throw(string prefix) => prefix + "/Dice/Throw";
 
@@ -404,15 +410,15 @@ namespace Wirenook.AdventureTools.Editor
             foreach (var roll in DiceModel.Rolls)
             {
                 var item = FeaturePrefab.Child(folder, "Menu " + DiceModel.Label(roll));
-                FeaturePrefab.MenuButton(item, DiceModel.Label(roll), roll == Roll.Coin ? "coin" : "dice", Throw(prefix), (int)roll);
+                FeaturePrefab.MenuButton(item, DiceModel.Label(roll), RollIcons[roll], Throw(prefix), (int)roll);
                 GameMasterBuild.Local(item);
             }
 
             var secret = FeaturePrefab.Child(folder, "Menu Secret");
-            FeaturePrefab.MenuToggle(secret, "Roll in secret", "unseen", Secret(prefix));
+            FeaturePrefab.MenuToggle(secret, "Roll in secret", "roll-secret", Secret(prefix));
             secret.GetComponent<ModularAvatarMenuItem>().isSaved = true;
             var share = FeaturePrefab.Child(folder, "Menu Share");
-            FeaturePrefab.MenuToggle(share, "Backstage sees secrets", "presence", Share(prefix));
+            FeaturePrefab.MenuToggle(share, "Backstage sees secrets", "secrets-backstage", Share(prefix));
             share.GetComponent<ModularAvatarMenuItem>().isSaved = true;
             var take = FeaturePrefab.Child(folder, "Menu Take Down");
             FeaturePrefab.MenuButton(take, "Take it down", "pick-up", Throw(prefix), TakeDown);

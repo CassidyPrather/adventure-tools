@@ -49,7 +49,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Regroup
-    icon: {fileID: 2800000, guid: f0506297cf723404da48ac2703a4d6af, type: 3}
+    icon: {fileID: 2800000, guid: c31a397a7ad022a45833fcc406f06bd6, type: 3}
     type: 102
     parameter:
       name: WN/Notice
@@ -114,7 +114,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Wait up
-    icon: {fileID: 2800000, guid: bb170734e9ffccb46b2fed9778a569cb, type: 3}
+    icon: {fileID: 2800000, guid: a21ce41283270f641b168df35692340c, type: 3}
     type: 102
     parameter:
       name: WN/Notice
@@ -179,7 +179,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: All clear
-    icon: {fileID: 2800000, guid: 47009dd111a35dc489076d816b0da06d, type: 3}
+    icon: {fileID: 2800000, guid: a2117b0371be30c4ca670b83c58bf89e, type: 3}
     type: 102
     parameter:
       name: WN/Notice
@@ -423,7 +423,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Follow me
-    icon: {fileID: 2800000, guid: d116976fff5e7ee438b1ce5c9799b1ab, type: 3}
+    icon: {fileID: 2800000, guid: ca8a5e768c6f95e4aa78d71f52186231, type: 3}
     type: 102
     parameter:
       name: WN/Notice
@@ -488,7 +488,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Back soon
-    icon: {fileID: 2800000, guid: c2b87db938d5ff04b84797149051430c, type: 3}
+    icon: {fileID: 2800000, guid: 47b20d64298f25341b9c0706a7f66a8d, type: 3}
     type: 102
     parameter:
       name: WN/Notice
@@ -636,7 +636,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Look here
-    icon: {fileID: 2800000, guid: 2a87f84c320ab774ba4d64658fba9982, type: 3}
+    icon: {fileID: 2800000, guid: de8b6a8b00efd5c49b18dc0cd8681d3f, type: 3}
     type: 102
     parameter:
       name: WN/Notice

@@ -24,7 +24,7 @@ namespace Wirenook.AdventureTools.Editor
         /// <summary>The invisible switch: one synced bit, and nothing of the avatar is drawn for anyone else.</summary>
         public const string UnseenPrefab = Prefabs + "/Wirenook Unseen.prefab";
 
-        /// <summary>Presence for a tragedian, anyone behind the scenes: it starts out a ghost, seen and heard backstage only.</summary>
+        /// <summary>Presence for a tragedian, anyone behind the scenes: it starts out backstage, seen and heard there only.</summary>
         public const string PresencePrefab = Prefabs + "/Wirenook Presence.prefab";
 
         /// <summary>Presence for the audience: seen and heard by the rest of the audience, and by tragedians who watch it.</summary>
@@ -71,7 +71,7 @@ namespace Wirenook.AdventureTools.Editor
         public const string PresenceFeatureId = "presence";
 
         /// <summary>
-        /// How a tragedian starts out: a ghost, seen and heard backstage
+        /// How a tragedian starts out: seen and heard backstage
         /// only, watching the audience and not seen by it, and never drawn
         /// where its animations do not run.
         /// </summary>

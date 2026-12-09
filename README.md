@@ -94,7 +94,10 @@ about a twenty-fifth of its distance, so it can be picked out across a
 large world. When the pin is out of someone's view, an arrow near the centre
 of their view points the way to turn; for someone behind them it points
 sideways, the way people turn round. Both fade out within three metres, where
-they would only be in the way, and stop at 80 m. The arrow does not draw in
+they would only be in the way, and stop at 80 m. The pin stands upright in
+the world: a viewer who tilts their head sees it stay level with the
+ground, not turn with them (the arrow keeps to the view, because it says
+which way the view must turn). The arrow does not draw in
 mirrors, handheld cameras or screenshots. Both are drawn from distance
 functions in the shader; there is no texture.
 
@@ -133,7 +136,11 @@ out of view.
 `Wirenook/Screen Notice` is a small shader that draws a card a fixed
 distance in front of each viewer instead of where its mesh is. In VR it is
 placed from the midpoint between the eyes, so it sits at a real depth
-rather than flat on the lenses. It does not draw in mirrors, handheld
+rather than flat on the lenses. It stays level with the ground when the
+viewer tilts their head to one side, as a sign held up in front of them
+would; only for someone looking nearly straight up or down, where the
+world has no level to give, does it turn with the view. The card a pause
+shows (`Wirenook/Stage Notice`) does the same. It does not draw in mirrors, handheld
 cameras or screenshots, nor for viewers further than 30 m away, and it
 hides itself if a viewer's safety settings block your shaders.
 
@@ -241,7 +248,7 @@ the beacons it now rests on have not run in VRChat.
 
 | Prefab | Loads as | Synced bits | What counts for rank |
 | --- | --- | --- | --- |
-| `Wirenook Presence` | a tragedian, as a ghost: seen and heard backstage only, watching the audience, not seen by it, undrawn as it rests | 10 | 2 raycasts, 6 constraints, 2 contacts; on PC the reticle's and the eye and ear's shapes, joined to the avatar's mesh |
+| `Wirenook Presence` | a tragedian, backstage: seen and heard there only, watching the audience, not seen by it, undrawn as it rests | 10 | 2 raycasts, 6 constraints, 2 contacts; on PC the reticle's and the eye and ear's shapes, joined to the avatar's mesh |
 | `Wirenook Presence (Audience)` | one of the audience: seen and heard by the audience and by tragedians who watch it, undrawn as it rests | 2 | 4 constraints, 2 contacts; on PC the eye and ear's shapes |
 
 A tragedian's ten bits are six of presence's own (two for each choice,
@@ -285,12 +292,12 @@ Each of "Shown to" and "Heard by" is one of:
 were heard by everyone: whatever you say to a player is part of the
 scene they are watching. It does not change who sees you.
 
-Five pairs are presets, and **a tragedian first loads as a Ghost**:
+Five pairs are presets, and **a tragedian first loads Backstage**:
 
 | Preset | Shown to | Heard by | For |
 | --- | --- | --- | --- |
 | Everyone | everyone | everyone | being there |
-| Ghost | no one | no one | watching, or setting a scene up, unnoticed |
+| Backstage | no one | no one | watching, or setting a scene up, unnoticed |
 | Narrate | no one | everyone | a voice from nowhere |
 | Whisper | no one | the chosen | a word in one player's ear |
 | Appear | the chosen | the chosen | being there for one player and not the rest |
@@ -310,7 +317,7 @@ and heard by the audience. The audience has nobody to choose.
 ### What is remembered
 
 **Presence loads as you left it, unless you were shown to everyone.**
-Then it loads as it first did (a tragedian as a Ghost; the audience
+Then it loads as it first did (a tragedian Backstage; the audience
 shown to and heard by the audience), so that changing into the avatar
 never shows you to a room that you meant not to see you. Heard by
 everyone and shown to no one (Narrate) is remembered: you are still
@@ -910,7 +917,7 @@ before any tool's second:
 | `Things(plan)` | Names what it sets down: `plan.Thing("Trap")`, or `plan.Thing("Alarm", atFeet: true)` for something dropped where the wearer stands. `value:` is what the thing's value rests at, and `rehearsed: true` makes it part of a course (below). |
 | `Build(kit)` | Makes its objects. `kit.Stage.Hold("Trap", kit.Stage["Trap"])` gives a bone that stands where the thing does and rides the wearer's aim while they place it. `kit.Solid` is the mesh every platform draws (`ShapeMesh`: boxes, rings, bends, balls, slices of a ball, in swatches of the wirenook palette, of which `glow-cyan` and `cyan` follow the signature colour). `kit.Effects` is the PC-only mesh; `kit.Effect(material)` gives a slot in it. |
 | `Layers(kit)` | Adds its layers to `kit.Fx`. `kit.Stage.Show(fx, name, paths, audience)` pops bones in for an audience and keeps the meshes' bounds whole meanwhile. A thing has `Standing` (on show, for a client that knows where), `Mine` (the wearer, while placing it) and `Shown` (either) as audiences, to narrow with `And` (see [selective-animation](https://github.com/CassidyPrather/selective-animation)); `GameMaster.Backstage` is the people backstage and the wearer. |
-| `Menu(kit)` | Adds its parameters to `kit.Parameters` and its folder with `kit.Folder(label, icon)`; `kit.Stage.MenuAim`, `MenuNow`, `MenuShown` and `MenuSet` are the stage's controls for a thing (`MenuSet` only does anything on a kit for a desk). |
+| `Menu(kit)` | Adds its parameters to `kit.Parameters` and its folder with `kit.Folder(label, icon)`; `kit.Stage.MenuAim`, `MenuNow`, `MenuShown` and `MenuSet` are the stage's controls for a thing (`MenuSet` only does anything on a kit for a desk). They bring their own icons (`aim`, `drop`, `seen`); give a folder and anything of your own an icon no other label uses ([one icon, one meaning](https://github.com/CassidyPrather/wirenook-assets/blob/main/Packages/net.wirenook.assets/Icons/README.md)). |
 
 **A value for each thing.** `thing.Value` is a float every client has
 (the stage's bus carries it): read it with `MotionTime` for a size, and

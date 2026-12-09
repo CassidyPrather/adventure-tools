@@ -923,7 +923,8 @@ namespace Wirenook.AdventureTools.Editor
         public void AddMenu(GameObject folder)
         {
             // Laid out differently once: the settings had a folder of their own, or two.
-            foreach (var gone in new[] { "Menu Shown to", "Menu Heard by", "Menu Custom", "Menu Signal" }) Remove(folder, gone);
+            // And "Backstage" was called "Ghost".
+            foreach (var gone in new[] { "Menu Shown to", "Menu Heard by", "Menu Custom", "Menu Signal", "Menu Ghost" }) Remove(folder, gone);
 
             void Choices(GameObject holder, string says, string parameter, Dictionary<Reach, string> icons, Dictionary<Reach, string> labels)
             {
@@ -937,8 +938,8 @@ namespace Wirenook.AdventureTools.Editor
 
             if (!Tragedian)
             {
-                Choices(folder, "Shown to", PresenceModel.Shown, ShownIcons, AudienceReachLabels);
-                Choices(folder, "Heard by", PresenceModel.Heard, HeardIcons, AudienceReachLabels);
+                Choices(folder, "Shown to", PresenceModel.Shown, AudienceShownIcons, AudienceReachLabels);
+                Choices(folder, "Heard by", PresenceModel.Heard, AudienceHeardIcons, AudienceReachLabels);
                 return;
             }
 
@@ -947,6 +948,8 @@ namespace Wirenook.AdventureTools.Editor
                 var preset = PresenceModel.Presets[index];
                 var item = FeaturePrefab.Child(folder, "Menu " + preset.Label);
                 FeaturePrefab.MenuToggle(item, preset.Label, PresetIcons[preset.Label], PresenceModel.Preset, index + 1);
+                // In the presets' order, whenever each was added to the prefab.
+                item.transform.SetSiblingIndex(index);
                 Local(item);
             }
 
@@ -954,11 +957,11 @@ namespace Wirenook.AdventureTools.Editor
             FeaturePrefab.MenuFolder(settings, "Settings", "settings");
             Choices(settings, "Shown to", PresenceModel.Shown, ShownIcons, ReachLabels);
             Choices(settings, "Heard by", PresenceModel.Heard, HeardIcons, ReachLabels);
-            Remembered(FeaturePrefab.Child(settings, "Menu See the audience"), "See the audience", "seen", PresenceModel.SeeAudience);
-            Remembered(FeaturePrefab.Child(settings, "Menu Seen by the audience"), "Seen by the audience", "presence", PresenceModel.ToAudience);
+            Remembered(FeaturePrefab.Child(settings, "Menu See the audience"), "See the audience", "see-audience", PresenceModel.SeeAudience);
+            Remembered(FeaturePrefab.Child(settings, "Menu Seen by the audience"), "Seen by the audience", "seen-by-audience", PresenceModel.ToAudience);
 
             var choose = FeaturePrefab.Child(folder, "Menu Choose");
-            FeaturePrefab.MenuFolder(choose, "Choose", "target");
+            FeaturePrefab.MenuFolder(choose, "Choose", "choose");
             Selector.AddMenu(choose);
         }
 
@@ -980,7 +983,7 @@ namespace Wirenook.AdventureTools.Editor
 
         private static readonly Dictionary<string, string> PresetIcons = new Dictionary<string, string>
         {
-            { "Everyone", "seen" }, { "Ghost", "presence" }, { "Narrate", "megaphone" }, { "Whisper", "sound" }, { "Appear", "target" },
+            { "Everyone", "on-stage" }, { "Backstage", "backstage" }, { "Narrate", "narrate" }, { "Whisper", "whisper" }, { "Appear", "appear" },
         };
 
         /// <summary>What a tragedian's menu calls each reach. Backstage is reached whichever it is, so it does not name it.</summary>
@@ -997,12 +1000,23 @@ namespace Wirenook.AdventureTools.Editor
 
         private static readonly Dictionary<Reach, string> ShownIcons = new Dictionary<Reach, string>
         {
-            { Reach.Everyone, "seen" }, { Reach.Backstage, "unseen" }, { Reach.Chosen, "target" },
+            { Reach.Everyone, "shown-everyone" }, { Reach.Backstage, "shown-no-one" }, { Reach.Chosen, "shown-chosen" },
         };
 
         private static readonly Dictionary<Reach, string> HeardIcons = new Dictionary<Reach, string>
         {
-            { Reach.Everyone, "sound" }, { Reach.Backstage, "sound-off" }, { Reach.Chosen, "target" },
+            { Reach.Everyone, "heard-everyone" }, { Reach.Backstage, "heard-no-one" }, { Reach.Chosen, "heard-chosen" },
+        };
+
+        /// <summary>The audience's own two choices: its "backstage" is the rest of the audience.</summary>
+        private static readonly Dictionary<Reach, string> AudienceShownIcons = new Dictionary<Reach, string>
+        {
+            { Reach.Everyone, "shown-everyone" }, { Reach.Backstage, "shown-audience" },
+        };
+
+        private static readonly Dictionary<Reach, string> AudienceHeardIcons = new Dictionary<Reach, string>
+        {
+            { Reach.Everyone, "heard-everyone" }, { Reach.Backstage, "heard-audience" },
         };
     }
 }

@@ -1,4 +1,4 @@
-// Draws one card from an atlas as a head-locked panel in front of every
+// Draws one card from an atlas as a panel held in front of every
 // viewer who can see the avatar: a way to say "portal dropping" or "respawn"
 // to a whole group without relying on anyone hearing it.
 //
@@ -7,6 +7,9 @@
 // and above the centre of sight. In VR both eyes place it from the midpoint
 // between them, so it sits at a real depth rather than being painted flat on
 // the lenses, which is uncomfortable to look at.
+//
+// It follows where the viewer looks and stays level with the ground
+// (LevelAxes): a head tilted to one side does not tilt the card.
 Shader "Wirenook/Screen Notice"
 {
     Properties
@@ -73,6 +76,25 @@ Shader "Wirenook/Screen Notice"
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
+            // The view's right and up with the roll taken out, so that what is
+            // drawn facing a viewer stays level with the ground when they tilt
+            // their head to one side. Looking straight up or down there is no level to
+            // take, and the view's own axes come back as the view gets that steep.
+            void LevelAxes(out float3 right, out float3 up, out float3 forward)
+            {
+                float3 viewRight = normalize(unity_CameraToWorld._m00_m10_m20);
+                float3 viewUp = normalize(unity_CameraToWorld._m01_m11_m21);
+                forward = normalize(unity_CameraToWorld._m02_m12_m22);
+                // -1 for a camera that draws a reflection.
+                float handed = dot(cross(viewUp, forward), viewRight) < 0.0 ? -1.0 : 1.0;
+                float3 level = handed * cross(float3(0, 1, 0), forward);
+                float steep = length(level);
+                level = steep > 1e-4 ? level / steep : viewRight;
+                right = lerp(viewRight, level, smoothstep(0.1, 0.35, steep));
+                right = dot(right, right) > 1e-6 ? normalize(right) : viewRight;
+                up = handed * cross(forward, right);
+            }
+
             v2f vert(appdata v)
             {
                 v2f o;
@@ -86,9 +108,8 @@ Shader "Wirenook/Screen Notice"
                 float3 eye = _WorldSpaceCameraPos;
                 #endif
 
-                float3 right = normalize(unity_CameraToWorld._m00_m10_m20);
-                float3 up = normalize(unity_CameraToWorld._m01_m11_m21);
-                float3 forward = normalize(unity_CameraToWorld._m02_m12_m22);
+                float3 right, up, forward;
+                LevelAxes(right, up, forward);
 
                 // The size and height are given in metres, which suits a
                 // headset's wide view. A narrow view (a desktop player zoomed

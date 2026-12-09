@@ -276,7 +276,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Heard by the audience
-    icon: {fileID: 2800000, guid: f26aa89f2973ad447af19ca3878d38bf, type: 3}
+    icon: {fileID: 2800000, guid: 138dcb9665c4b33428a697b230fb01c1, type: 3}
     type: 102
     parameter:
       name: Presence/Heard
@@ -557,7 +557,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Heard by everyone
-    icon: {fileID: 2800000, guid: 372219e890e8ab5418395b6c84d6c018, type: 3}
+    icon: {fileID: 2800000, guid: c1904005bfc11dc44b2b51f27a425b47, type: 3}
     type: 102
     parameter:
       name: Presence/Heard
@@ -622,7 +622,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Shown to everyone
-    icon: {fileID: 2800000, guid: cee2e23655c39544e90f5ad540d83c43, type: 3}
+    icon: {fileID: 2800000, guid: a0c69140f1e8c8f45bc0cf43e5b17280, type: 3}
     type: 102
     parameter:
       name: Presence/Shown
@@ -1757,7 +1757,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Shown to the audience
-    icon: {fileID: 2800000, guid: 5399a68ec71bc804b80df50ce3f72a33, type: 3}
+    icon: {fileID: 2800000, guid: 133bba13a603f6b4db7ae43e13c1cfd5, type: 3}
     type: 102
     parameter:
       name: Presence/Shown

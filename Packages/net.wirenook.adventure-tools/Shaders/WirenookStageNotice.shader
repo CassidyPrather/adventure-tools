@@ -1,5 +1,5 @@
 // A screen notice for the people inside a place: one card from an atlas,
-// drawn as a head-locked panel in front of every viewer whose eyes are
+// drawn as a panel held level in front of every viewer whose eyes are
 // within a radius of a point in the world, and of nobody else. A pause says
 // so with it to exactly the people it has paused.
 //
@@ -88,6 +88,25 @@ Shader "Wirenook/Stage Notice"
         return (float2(column, _Rows - 1.0 - row) + corner) / float2(_Columns, _Rows);
     }
 
+    // The view's right and up with the roll taken out, so that what is
+    // drawn facing a viewer stays level with the ground when they tilt
+    // their head to one side. Looking straight up or down there is no level to
+    // take, and the view's own axes come back as the view gets that steep.
+    void LevelAxes(out float3 right, out float3 up, out float3 forward)
+    {
+        float3 viewRight = normalize(unity_CameraToWorld._m00_m10_m20);
+        float3 viewUp = normalize(unity_CameraToWorld._m01_m11_m21);
+        forward = normalize(unity_CameraToWorld._m02_m12_m22);
+        // -1 for a camera that draws a reflection.
+        float handed = dot(cross(viewUp, forward), viewRight) < 0.0 ? -1.0 : 1.0;
+        float3 level = handed * cross(float3(0, 1, 0), forward);
+        float steep = length(level);
+        level = steep > 1e-4 ? level / steep : viewRight;
+        right = lerp(viewRight, level, smoothstep(0.1, 0.35, steep));
+        right = dot(right, right) > 1e-6 ? normalize(right) : viewRight;
+        up = handed * cross(forward, right);
+    }
+
     // The card on the screen of a viewer inside.
     v2f Card(appdata v)
     {
@@ -97,9 +116,8 @@ Shader "Wirenook/Stage Notice"
         UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
 
         float3 eye = CentreEye();
-        float3 right = normalize(unity_CameraToWorld._m00_m10_m20);
-        float3 up = normalize(unity_CameraToWorld._m01_m11_m21);
-        float3 forward = normalize(unity_CameraToWorld._m02_m12_m22);
+        float3 right, up, forward;
+        LevelAxes(right, up, forward);
 
         // Capped as a share of what is visible at the card's
         // distance, so a narrow view does not push it off the edge.

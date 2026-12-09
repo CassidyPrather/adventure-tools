@@ -71,7 +71,7 @@ MonoBehaviour:
     MinimumVersion: 1.18.0
   Control:
     name: Tools
-    icon: {fileID: 2800000, guid: 106079bd53ebb654f9c463d07c233767, type: 3}
+    icon: {fileID: 2800000, guid: 41e3b7b0e18c40344a9572a6dc9751da, type: 3}
     type: 103
     parameter:
       name: 

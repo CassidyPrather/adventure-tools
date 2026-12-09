@@ -185,10 +185,10 @@ namespace Wirenook.AdventureTools.Editor
         public void Menu(GameMaster kit)
         {
             var folder = kit.Folder("Portal", "teleport");
-            kit.Stage.MenuAim(FeaturePrefab.Child(folder, "Menu Aim Door"), kit.Stage[DoorName], "Aim the door", "teleport");
-            kit.Stage.MenuShown(FeaturePrefab.Child(folder, "Menu Door"), kit.Stage[DoorName], "Door open", "teleport");
-            kit.Stage.MenuAim(FeaturePrefab.Child(folder, "Menu Aim Exit"), kit.Stage[ExitName], "Aim the way out", "teleport-pair");
-            kit.Stage.MenuShown(FeaturePrefab.Child(folder, "Menu Exit"), kit.Stage[ExitName], "Leads there (off: to me)", "catch-up");
+            kit.Stage.MenuAim(FeaturePrefab.Child(folder, "Menu Aim Door"), kit.Stage[DoorName], "Aim the door", "aim-door");
+            kit.Stage.MenuShown(FeaturePrefab.Child(folder, "Menu Door"), kit.Stage[DoorName], "Door open", "door-open");
+            kit.Stage.MenuAim(FeaturePrefab.Child(folder, "Menu Aim Exit"), kit.Stage[ExitName], "Aim the way out", "aim-exit");
+            kit.Stage.MenuShown(FeaturePrefab.Child(folder, "Menu Exit"), kit.Stage[ExitName], "Leads there (off: to me)", "portal-leads");
             kit.Stage.MenuSet(FeaturePrefab.Child(folder, "Menu Set"));
         }
     }
@@ -239,9 +239,26 @@ namespace Wirenook.AdventureTools.Editor
 
         private static readonly Dictionary<string, string> Icons = new Dictionary<string, string>
         {
-            { "Heat", "trait-fire" }, { "Cold", "trait-ice" }, { "Water", "trait-water" }, { "Wind", "trait-wind" },
-            { "Harm", "trait-bonk" }, { "Gear", "shield" }, { "Food", "trait-snack" }, { "Craft", "trait-brush" },
+            { "Heat", "heat" }, { "Cold", "trait-ice" }, { "Water", "trait-water" }, { "Wind", "trait-wind" },
+            { "Harm", "harm" }, { "Gear", "equipment" }, { "Food", "food" }, { "Craft", "craft" },
         };
+
+        /// <summary>
+        /// Each sign's own icon in the menu. One left out here takes its
+        /// family's, and then shares it with the family's folder.
+        /// </summary>
+        private static readonly Dictionary<string, string> TraitIcons = new Dictionary<string, string>
+        {
+            { "Fire", "trait-fire" }, { "Hot", "trait-hot" }, { "Cold", "trait-ice" }, { "Freezer", "trait-freezer" },
+            { "Water", "trait-water" }, { "Wet", "trait-wet" }, { "Wind", "trait-wind" },
+            { "Damage", "trait-damage" }, { "DamageBlunt", "trait-bonk" }, { "DamageSharp", "trait-sharp" },
+            { "Projectile", "trait-projectile" }, { "Weapon", "trait-weapon" },
+            { "Ammunition", "trait-ammunition" }, { "Shield", "shield" },
+            { "Consumable", "trait-snack" }, { "ConsumableDrink", "trait-drink" }, { "ConsumableFood", "trait-food" },
+            { "Brush", "trait-brush" }, { "Dye", "trait-dye" },
+        };
+
+        private static string TraitIcon(string tag, string family) => TraitIcons.TryGetValue(tag, out var icon) ? icon : Icons[family];
 
         private Transform _body;
         private Transform _dial;
@@ -402,22 +419,22 @@ namespace Wirenook.AdventureTools.Editor
 
             var folder = kit.Folder("Key", "key");
             FeaturePrefab.Ensure<WirenookPcOnly>(folder);
-            FeaturePrefab.MenuToggle(FeaturePrefab.Child(folder, "Menu Out"), "Skeleton key", "key", Out(prefix));
+            FeaturePrefab.MenuToggle(FeaturePrefab.Child(folder, "Menu Out"), "Skeleton key", "skeleton-key", Out(prefix));
             var send = FeaturePrefab.Child(folder, "Menu Send");
-            FeaturePrefab.MenuFolder(send, "Send", "contacts");
+            FeaturePrefab.MenuFolder(send, "Send", "send");
             foreach (var family in KeyModel.Families)
             {
                 var own = FeaturePrefab.Child(send, "Menu " + family);
                 var members = KeyModel.Traits.Where(trait => trait.Family == family).ToList();
                 if (members.Count == 1)
                 {
-                    FeaturePrefab.MenuToggle(own, members[0].Tag, Icons[family], Trait(prefix), KeyModel.Number(members[0].Tag));
+                    FeaturePrefab.MenuToggle(own, members[0].Tag, TraitIcon(members[0].Tag, family), Trait(prefix), KeyModel.Number(members[0].Tag));
                     continue;
                 }
 
                 FeaturePrefab.MenuFolder(own, family, Icons[family]);
                 foreach (var trait in members)
-                    FeaturePrefab.MenuToggle(FeaturePrefab.Child(own, "Menu " + trait.Tag), trait.Tag, Icons[family], Trait(prefix), KeyModel.Number(trait.Tag));
+                    FeaturePrefab.MenuToggle(FeaturePrefab.Child(own, "Menu " + trait.Tag), trait.Tag, TraitIcon(trait.Tag, family), Trait(prefix), KeyModel.Number(trait.Tag));
             }
         }
     }
