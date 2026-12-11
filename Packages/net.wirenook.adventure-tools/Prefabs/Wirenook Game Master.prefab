@@ -400,6 +400,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4207886121790323382}
   - component: {fileID: 4189076680222768458}
+  - component: {fileID: 4432035212663424570}
   m_Layer: 0
   m_Name: Zone 3
   m_TagString: Untagged
@@ -536,6 +537,19 @@ MonoBehaviour:
   AffectsRotationX: 1
   AffectsRotationY: 1
   AffectsRotationZ: 1
+--- !u!114 &4432035212663424570
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 428663495088731193}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a65004c1ae9bf340ac7cc8443367363, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  withChildren: 1
 --- !u!1 &469796540175648146
 GameObject:
   m_ObjectHideFlags: 0
@@ -546,6 +560,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2598052617980990181}
   - component: {fileID: 7261922999808970081}
+  - component: {fileID: 7399012010945519140}
   m_Layer: 0
   m_Name: Zone 2
   m_TagString: Untagged
@@ -682,6 +697,19 @@ MonoBehaviour:
   AffectsRotationX: 1
   AffectsRotationY: 1
   AffectsRotationZ: 1
+--- !u!114 &7399012010945519140
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 469796540175648146}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a65004c1ae9bf340ac7cc8443367363, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  withChildren: 1
 --- !u!1 &497823888588193519
 GameObject:
   m_ObjectHideFlags: 0
@@ -922,6 +950,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8507757946505671027}
   - component: {fileID: 4962990667935852103}
+  - component: {fileID: 3791941112942377017}
   m_Layer: 0
   m_Name: Pause
   m_TagString: Untagged
@@ -1061,6 +1090,19 @@ MonoBehaviour:
   AffectsRotationX: 1
   AffectsRotationY: 1
   AffectsRotationZ: 1
+--- !u!114 &3791941112942377017
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 643453561533971247}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a65004c1ae9bf340ac7cc8443367363, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  withChildren: 1
 --- !u!1 &667748913101052714
 GameObject:
   m_ObjectHideFlags: 0
@@ -1651,6 +1693,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5a65004c1ae9bf340ac7cc8443367363, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  withChildren: 0
 --- !u!114 &4919606074839629934
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3574,6 +3617,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8926354191229565884}
   - component: {fileID: 5171357977218481416}
+  - component: {fileID: 440768000868567174}
   m_Layer: 0
   m_Name: Exit
   m_TagString: Untagged
@@ -3709,6 +3753,19 @@ MonoBehaviour:
   AffectsRotationX: 1
   AffectsRotationY: 1
   AffectsRotationZ: 1
+--- !u!114 &440768000868567174
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1220640179847688057}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a65004c1ae9bf340ac7cc8443367363, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  withChildren: 1
 --- !u!1 &1393339382966053154
 GameObject:
   m_ObjectHideFlags: 0
@@ -3900,6 +3957,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5a65004c1ae9bf340ac7cc8443367363, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  withChildren: 0
 --- !u!1 &1519102676956092913
 GameObject:
   m_ObjectHideFlags: 0
@@ -4760,6 +4818,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5a65004c1ae9bf340ac7cc8443367363, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  withChildren: 0
 --- !u!114 &4881853929173255286
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5010,6 +5069,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4691882735980674264}
   - component: {fileID: 5196132482489616204}
+  - component: {fileID: 2751232426415625469}
   m_Layer: 0
   m_Name: Zone 1
   m_TagString: Untagged
@@ -5146,6 +5206,19 @@ MonoBehaviour:
   AffectsRotationX: 1
   AffectsRotationY: 1
   AffectsRotationZ: 1
+--- !u!114 &2751232426415625469
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2157508281885173244}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a65004c1ae9bf340ac7cc8443367363, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  withChildren: 1
 --- !u!1 &2182629838206828586
 GameObject:
   m_ObjectHideFlags: 0
@@ -5828,6 +5901,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5a65004c1ae9bf340ac7cc8443367363, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  withChildren: 0
 --- !u!114 &1199967543256263064
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7011,6 +7085,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4087280637081809003}
   - component: {fileID: 5744110285334275340}
+  - component: {fileID: 5800323003081029535}
   m_Layer: 0
   m_Name: Door
   m_TagString: Untagged
@@ -7149,6 +7224,19 @@ MonoBehaviour:
   AffectsRotationX: 1
   AffectsRotationY: 1
   AffectsRotationZ: 1
+--- !u!114 &5800323003081029535
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3787453357380547069}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a65004c1ae9bf340ac7cc8443367363, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  withChildren: 1
 --- !u!1 &3802290392732588341
 GameObject:
   m_ObjectHideFlags: 0
@@ -10482,7 +10570,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2177153471885983282}
-  - component: {fileID: 5637615347773856921}
   m_Layer: 0
   m_Name: Extent
   m_TagString: Untagged
@@ -10505,116 +10592,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 8982031932127305000}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &5637615347773856921
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6378025214181084820}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 41250163, guid: 58e2f01a24261a14cb82e6d3399e8b16, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  IsActive: 1
-  GlobalWeight: 1
-  TargetTransform: {fileID: 0}
-  SmoothingFactor: 0
-  SolveInLocalSpace: 0
-  FreezeToWorld: 0
-  RebakeOffsetsWhenUnfrozen: 0
-  Locked: 1
-  Sources:
-    source0:
-      SourceTransform: {fileID: 8982031932127305000}
-      Weight: 1
-      ParentPositionOffset: {x: 0, y: 0, z: 0}
-      ParentRotationOffset: {x: 0, y: 0, z: 0}
-    source1:
-      SourceTransform: {fileID: 0}
-      Weight: 0
-      ParentPositionOffset: {x: 0, y: 0, z: 0}
-      ParentRotationOffset: {x: 0, y: 0, z: 0}
-    source2:
-      SourceTransform: {fileID: 0}
-      Weight: 0
-      ParentPositionOffset: {x: 0, y: 0, z: 0}
-      ParentRotationOffset: {x: 0, y: 0, z: 0}
-    source3:
-      SourceTransform: {fileID: 0}
-      Weight: 0
-      ParentPositionOffset: {x: 0, y: 0, z: 0}
-      ParentRotationOffset: {x: 0, y: 0, z: 0}
-    source4:
-      SourceTransform: {fileID: 0}
-      Weight: 0
-      ParentPositionOffset: {x: 0, y: 0, z: 0}
-      ParentRotationOffset: {x: 0, y: 0, z: 0}
-    source5:
-      SourceTransform: {fileID: 0}
-      Weight: 0
-      ParentPositionOffset: {x: 0, y: 0, z: 0}
-      ParentRotationOffset: {x: 0, y: 0, z: 0}
-    source6:
-      SourceTransform: {fileID: 0}
-      Weight: 0
-      ParentPositionOffset: {x: 0, y: 0, z: 0}
-      ParentRotationOffset: {x: 0, y: 0, z: 0}
-    source7:
-      SourceTransform: {fileID: 0}
-      Weight: 0
-      ParentPositionOffset: {x: 0, y: 0, z: 0}
-      ParentRotationOffset: {x: 0, y: 0, z: 0}
-    source8:
-      SourceTransform: {fileID: 0}
-      Weight: 0
-      ParentPositionOffset: {x: 0, y: 0, z: 0}
-      ParentRotationOffset: {x: 0, y: 0, z: 0}
-    source9:
-      SourceTransform: {fileID: 0}
-      Weight: 0
-      ParentPositionOffset: {x: 0, y: 0, z: 0}
-      ParentRotationOffset: {x: 0, y: 0, z: 0}
-    source10:
-      SourceTransform: {fileID: 0}
-      Weight: 0
-      ParentPositionOffset: {x: 0, y: 0, z: 0}
-      ParentRotationOffset: {x: 0, y: 0, z: 0}
-    source11:
-      SourceTransform: {fileID: 0}
-      Weight: 0
-      ParentPositionOffset: {x: 0, y: 0, z: 0}
-      ParentRotationOffset: {x: 0, y: 0, z: 0}
-    source12:
-      SourceTransform: {fileID: 0}
-      Weight: 0
-      ParentPositionOffset: {x: 0, y: 0, z: 0}
-      ParentRotationOffset: {x: 0, y: 0, z: 0}
-    source13:
-      SourceTransform: {fileID: 0}
-      Weight: 0
-      ParentPositionOffset: {x: 0, y: 0, z: 0}
-      ParentRotationOffset: {x: 0, y: 0, z: 0}
-    source14:
-      SourceTransform: {fileID: 0}
-      Weight: 0
-      ParentPositionOffset: {x: 0, y: 0, z: 0}
-      ParentRotationOffset: {x: 0, y: 0, z: 0}
-    source15:
-      SourceTransform: {fileID: 0}
-      Weight: 0
-      ParentPositionOffset: {x: 0, y: 0, z: 0}
-      ParentRotationOffset: {x: 0, y: 0, z: 0}
-    totalLength: 1
-    overflowList: []
-  cachedExecutionGroupIndex: -1
-  latestValidExecutionGroupIndex: -1
-  ScaleAtRest: {x: 1, y: 1, z: 1}
-  ScaleOffset: {x: 1, y: 1, z: 1}
-  AffectsScaleX: 1
-  AffectsScaleY: 1
-  AffectsScaleZ: 1
 --- !u!1 &6414104917908539676
 GameObject:
   m_ObjectHideFlags: 0
@@ -13279,6 +13256,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5a65004c1ae9bf340ac7cc8443367363, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  withChildren: 0
 --- !u!114 &1486696612459551697
 MonoBehaviour:
   m_ObjectHideFlags: 0

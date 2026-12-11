@@ -175,18 +175,42 @@ way on every platform.
 
 | Prefab | What it does | Synced bits | Rank cost |
 | --- | --- | --- | --- |
-| `Wirenook Unseen` | "Invisible" in the menu: nobody else's client draws anything of the avatar. | 1 | none |
+| `Wirenook Unseen` | "Invisible" in the menu: nobody else's client draws the wearer, or anything they wear or hold. | 1 | none |
 
 `Wirenook Unseen` puts one entry in the menu, "Invisible". While it is on,
-nobody else's client draws anything of the avatar: its body, what it holds,
-and what it has set down in the world. It is one synced bit and one
-animator layer, with no component of any kind, so it costs an avatar
-nothing in rank, and it works the same on PC, Android and iOS.
+nobody else's client draws your figure: your body, what you wear and what
+you hold. It is one synced bit and one animator layer, with no component
+of any kind, so it costs an avatar nothing in rank, and it works the same
+on PC, Android and iOS.
 
+- **What you have set down in the world stays.** A campfire, a seat, a
+  portal, a course of shapes, a lamp left standing: anything placed
+  through a synced anchor or a placer of `net.wirenook.world-sync` stands
+  apart from your figure (`WirenookApart`, `net.wirenook.assets`) and is
+  drawn as it was, for everyone. Whether such a thing is shown is its own
+  feature's to say, and nothing of yours: a course that has not been
+  revealed is hidden by the course. A lamp you are still carrying goes
+  with you, and comes back into view if you put it down.
 - **You see yourself as a spectre while it is on**, made of light in your
   signature colour, hands and all, and so does a mirror: that is how you
   know it is on. Before, your own client drew you as ever and the menu
   entry was the only sign.
+- **A spectre has a look, and an avatar may choose it.** The light in
+  climbing bands is the hologram, and what an avatar gets unless it says
+  otherwise. There are two more in the avatar's toon shader (see
+  `_WirenookSpectralLook` in `net.wirenook.assets`): a utilitarian one, a
+  figure in dots of stage black with level marks in the signature
+  colour, for someone who works a scene and is not in it; and the mist,
+  pale drifting cloud with golden motes. An avatar names its look with a
+  `WirenookSpectralLook` on its root (0, 1 or 2); every spectre and
+  apparition this layer draws is then in that look, the wearer's own view
+  of themself and the tragedians' view of someone backstage alike. On
+  Android and iOS a spectre is one material, whatever the look.
+- **A trick that makes the wearer vanish is hidden by this layer too.**
+  The vanishing act of `net.wirenook.party-tricks` writes `WN/Vanished`
+  on every client for itself; while it is up nobody else is shown the
+  wearer (the tragedians excepted, as with the switch), and the wearer
+  sees themself as mist, whatever look the avatar has chosen.
 - **On an avatar that is backstage itself** (one with
   [presence](#presence): a tragedian's or the audience's), the
   tragedians still see you, as a spectre. They are never hidden from.
@@ -208,8 +232,10 @@ nothing in rank, and it works the same on PC, Android and iOS.
   enabled, or its materials; tools are shown and hidden by scale.
 - **So a change reaches a viewer when the avatar's place is in view.**
   Someone looking the other way as you switch is told when they turn.
-- **A real light is put out too**, for everyone but you: the flashlight
-  and lantern of the Real Light builds read the same switch.
+- **A real light you are carrying is put out too**, for everyone but
+  you, and its lamp goes from view with your hand: the flashlight and
+  lantern of the Real Light builds read the same switch. One you have
+  placed in the world stays lit and stays drawn.
 - **Every avatar starts undrawn for a tenth of a second** after it loads,
   on every client. That is for avatars that load hidden from most people
   (below): what says so is itself worked out a frame or two after
@@ -445,7 +471,8 @@ without presence they rest at nought.
 | `WN/Hidden` | float | above a half: presence says the avatar is not drawn |
 | `WN/Spectral` | float | 1: presence says it is drawn as a spectre; a half: as an apparition |
 | `WN/Muted` | float | above a half: the wearer is not heard |
-| `WN/Drawn` | float | how the invisible switch's layer is drawing it, all told: 0 not at all, 1 as it is, 2 a spectre, 3 an apparition |
+| `WN/Vanished` | float | above a half: a trick has made the wearer vanish (written by the trick, not by presence) |
+| `WN/Drawn` | float | how the invisible switch's layer is drawing it, all told: 0 not at all, 1 as it is, 2 a spectre (the mist of a vanished wearer is one), 3 an apparition |
 | `Presence/Viewer/Who` | float | the viewer's "who" beacon, read by nearness: see `PresenceModel.WhoLevel` |
 | `Presence/Inner` | float | above a half: the viewer is on the wearer's side |
 

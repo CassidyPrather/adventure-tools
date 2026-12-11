@@ -10,6 +10,8 @@ using VRC.SDK3.Dynamics.PhysBone.Components;
 using VRC.SDKBase;
 using Wirenook.Assets;
 using Wirenook.Assets.Editor;
+using Wirenook.SelectiveAnimation.Core;
+using Wirenook.SelectiveAnimation.Editor;
 using Wirenook.WorldSync.Editor;
 
 namespace Wirenook.AdventureTools.Editor
@@ -279,13 +281,7 @@ namespace Wirenook.AdventureTools.Editor
                 var parameters = new List<ParameterConfig> { FeaturePrefab.SyncedInt(LightParameter) };
                 if (real)
                 {
-                    // A light is not a renderer, so the invisible switch does
-                    // not reach it: put it out here, for everyone the wearer
-                    // is not drawn for. By its brightness, which no other
-                    // layer animates; whether it is enabled is the toggle's.
-                    Wirenook.SelectiveAnimation.Editor.AudienceLayers.Layer(Presence.NotDrawnHere, fx, light.Label + " Unseen",
-                        fx.Clip("lamp dark", clip => clip.Constant(lampPath, typeof(Light), "m_Intensity", 0f)),
-                        fx.Clip("lamp bright", clip => clip.Constant(lampPath, typeof(Light), "m_Intensity", light.Intensity)));
+                    WithTheFigure(fx, root, model, lampPath, light);
                     Placement(fx, rig, light);
                     parameters.Add(FeaturePrefab.SyncedBool(light.Placed));
                     parameters.AddRange(rig.Parameters());
@@ -312,6 +308,57 @@ namespace Wirenook.AdventureTools.Editor
                 FeaturePrefab.Describe(root, light.Id, real ? light.Label + " (real light)" : light.Label, light.Id, "light", 30,
                     joinAvatarMesh: !real, summaryIcon: real ? light.Id : "flashlight");
             });
+        }
+
+        /// <summary>
+        /// A real light is built on a synced anchor, so that it can be left
+        /// standing in the world, and whatever is built on one stands apart
+        /// from the wearer's figure: the invisible switch leaves it alone,
+        /// and a lamp that has been put down goes on shining for everyone
+        /// when its owner turns invisible. Until it is put down it is in
+        /// their hand, though, and has to go with them. This layer sees to
+        /// that, for the lamp alone: while it is carried, it is not drawn,
+        /// and gives no light, where the wearer is not drawn; and it is a
+        /// spectre where they are one, in the same look.
+        ///
+        /// It is hidden by the scale of the model's container, which nothing
+        /// else animates, and put out by its brightness, which nothing else
+        /// animates either (whether it is enabled is the toggle's): a light
+        /// is not a renderer, and nothing else would reach it.
+        /// </summary>
+        private static void WithTheFigure(ControllerBuilder fx, GameObject root, GameObject model, string lampPath, HandLightSpec light)
+        {
+            var container = FeaturePrefab.PathTo(root, model.transform);
+            var drawn = model.GetComponentsInChildren<MeshRenderer>(true)
+                .Select(renderer => FeaturePrefab.PathTo(root, renderer.transform)).ToList();
+            AnimationClip Lamp(string name, bool shown, float spectral, int look = SpectralLook.Default) => fx.Clip("lamp " + name, clip =>
+            {
+                PopToggle.Scale(clip, container, AnimationCurve.Constant(0f, 1f / 60f, shown ? 1f : 0f));
+                clip.Constant(lampPath, typeof(Light), "m_Intensity", shown ? light.Intensity : 0f);
+                foreach (var path in drawn)
+                {
+                    clip.Material<MeshRenderer>(path, Presence.SpectralProperty, spectral);
+                    clip.Material<MeshRenderer>(path, SpectralLook.Property, look);
+                }
+            });
+
+            var carried = Audience.WhenFalse(light.Placed);
+            var states = new[]
+            {
+                (name: "As It Is", clip: Lamp("bright", true, 0f),
+                    audience: carried.Not().Or(Presence.DrawnHere.And(Presence.VanishedHere.Not()).And(Presence.SpectralHere.Not()))),
+                (name: "Not Drawn", clip: Lamp("dark", false, 0f), audience: carried.And(Presence.NotDrawnHere)),
+                (name: "Spectre", clip: Lamp("spectral", true, 1f),
+                    audience: carried.And(Presence.DrawnHere).And(Presence.VanishedHere.Not()).And(Presence.SpectralHere)),
+                (name: "Mist", clip: Lamp("mist", true, 1f, SpectralLook.Mist), audience: carried.And(Presence.DrawnHere).And(Presence.VanishedHere)),
+            };
+            foreach (var state in states) fx.Declare(state.audience);
+            var layer = fx.Layer(light.Label + " Unseen");
+            var built = states.Select(state => (state: layer.State(state.name, state.clip), state.audience)).ToList();
+            foreach (var from in built)
+            foreach (var to in built)
+                if (from.state != to.state)
+                    from.state.To(to.state).For(to.audience);
         }
 
         /// <summary>

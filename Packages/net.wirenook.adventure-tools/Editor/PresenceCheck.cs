@@ -326,6 +326,8 @@ namespace Wirenook.AdventureTools.Editor
                 problems.Add("invisible switch: no stand-in for the avatar's materials; a PC build would draw no spectre");
             if (Shader.Find("Wirenook/lilToon") == null || Shader.Find("Wirenook/lilToon").FindPropertyIndex(Presence.SpectralProperty) < 0)
                 problems.Add("invisible switch: Wirenook/lilToon has no " + Presence.SpectralProperty + " to draw a spectre with");
+            if (Shader.Find("Wirenook/lilToon") != null && Shader.Find("Wirenook/lilToon").FindPropertyIndex(SpectralLook.Property) < 0)
+                problems.Add("invisible switch: Wirenook/lilToon has no " + SpectralLook.Property + " to choose a spectre's look with");
 
             using (var rig = new Rig(PresenceBuild.UnseenPrefab, PresenceBuild.UnseenController))
             {
@@ -376,6 +378,33 @@ namespace Wirenook.AdventureTools.Editor
                 Expect("someone else's client, told the wearer is a spectre", 2);
                 rig.Set(WirenookSignals.Hidden, 1f);
                 Expect("someone else's client, a spectre and hidden: hidden", 0);
+
+                // A trick that makes the wearer vanish hides them as the switch does, and they see themself as mist.
+                void Look(string when, int look)
+                {
+                    var given = Mathf.RoundToInt(rig.Property(SpectralLook.Property));
+                    if (given != look)
+                        problems.Add("invisible switch, " + when + ": the spectre is drawn in look " + given + ", not " + look);
+                }
+
+                rig.Set(WirenookSignals.Hidden, 0f);
+                rig.Set(WirenookSignals.Spectral, 0f);
+                rig.Set(WirenookSignals.Vanished, 1f);
+                Expect("someone else's client, the wearer vanished by a trick", 0);
+                rig.Beacons(1, 1);
+                Expect("a tragedian's client, the wearer vanished by a trick: never hidden from", 1);
+                rig.Beacons(0, 0);
+                rig.Set("IsLocal", true);
+                Expect("the wearer's own client, vanished by a trick: a spectre, so that they know", 2);
+                Look("the wearer's own client, vanished by a trick", SpectralLook.Mist);
+                rig.Set(WirenookSignals.Unseen, true);
+                Expect("the wearer's own client, vanished and switched invisible", 2);
+                Look("the wearer's own client, vanished and switched invisible", SpectralLook.Mist);
+                rig.Set(WirenookSignals.Vanished, 0f);
+                Expect("the wearer's own client, back from vanishing and still switched invisible", 2);
+                Look("the wearer's own client, switched invisible", SpectralLook.Default);
+                rig.Set(WirenookSignals.Unseen, false);
+                Expect("the wearer's own client, back from vanishing", 1);
             }
         }
 

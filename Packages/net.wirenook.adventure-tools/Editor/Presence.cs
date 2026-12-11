@@ -174,12 +174,15 @@ namespace Wirenook.AdventureTools.Editor
 
         /// <summary>
         /// The one on any avatar: it is not drawn on this client. The
-        /// invisible switch and presence both count. The switch hides the
-        /// wearer from everyone but themself and the tragedians, who are
-        /// never hidden from; on an avatar without presence nobody is.
+        /// invisible switch, a trick that makes the wearer vanish
+        /// (<see cref="WirenookSignals.Vanished"/>) and presence all count.
+        /// The switch and the trick hide the wearer from everyone but
+        /// themself and the tragedians, who are never hidden from; on an
+        /// avatar without presence nobody is.
         /// </summary>
         public static Audience NotDrawnHere =>
-            Audience.WhenTrue(WirenookSignals.Unseen).And(Audience.Others).And(ViewerBackstage.Not())
+            Audience.WhenTrue(WirenookSignals.Unseen).Or(Audience.WhenAbove(WirenookSignals.Vanished))
+                .And(Audience.Others).And(ViewerBackstage.Not())
                 .Or(Audience.WhenAbove(WirenookSignals.Hidden));
 
         /// <summary>The wearer is drawn on this client, in one way or another.</summary>
@@ -192,6 +195,15 @@ namespace Wirenook.AdventureTools.Editor
         /// </summary>
         public static Audience SpectralHere =>
             Audience.WhenAbove(WirenookSignals.Spectral, 0.75f).Or(Audience.WhenTrue(WirenookSignals.Unseen).And(Audience.Wearer));
+
+        /// <summary>
+        /// The wearer has vanished by a trick, and this is their own
+        /// client: they are drawn as mist there
+        /// (<see cref="SpectralLook.Mist"/>), which is how they know that
+        /// the trick has worked, and it comes before the other ways of
+        /// being drawn.
+        /// </summary>
+        public static Audience VanishedHere => Audience.WhenAbove(WirenookSignals.Vanished).And(Audience.Wearer);
 
         /// <summary>The wearer is drawn as an apparition on this client.</summary>
         public static Audience ApparentHere =>

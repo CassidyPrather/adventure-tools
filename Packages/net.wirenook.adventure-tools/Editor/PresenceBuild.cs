@@ -61,6 +61,7 @@ namespace Wirenook.AdventureTools.Editor
         public const string DrawnState = "Drawn";
         public const string SpectreState = "Drawn as a spectre";
         public const string ApparitionState = "Drawn as an apparition";
+        public const string VanishedState = "Drawn as mist";
 
         /// <summary>Seconds an avatar stays undrawn after it loads, on every client.</summary>
         public const float LoadingSeconds = 0.1f;
@@ -168,11 +169,18 @@ namespace Wirenook.AdventureTools.Editor
         ///                 feature raises <see cref="WirenookSignals.Spectral"/>
         ///                 all the way;
         ///   an apparition where a feature raises it half way;
+        ///   as mist       on the wearer's own client while a trick has
+        ///                 made them vanish (<see cref="WirenookSignals.Vanished"/>),
+        ///                 which hides them from everyone else just as the
+        ///                 switch does;
         ///   as it is      otherwise.
         ///
         /// Each clip says which, in <see cref="WirenookSignals.Drawn"/>,
         /// switches the stand-in for the avatar's renderers on or off, and
-        /// sets the property the avatar's own shader draws spectres by. The
+        /// sets the properties the avatar's own shader draws spectres by:
+        /// how much of one, and in which look (<see cref="SpectralLook"/>).
+        /// The look is the avatar's own, which the build fills in, but for
+        /// the mist, which is a spectre in that look on any avatar. The
         /// build turns the switch into materials once the optimiser has
         /// run (<see cref="WirenookRenderers.StayOn"/>): no renderer of a
         /// built avatar is ever switched off, because VRChat stops the
@@ -198,23 +206,30 @@ namespace Wirenook.AdventureTools.Editor
                 var materials = FeaturePrefab.AvatarMaterials(root);
 
                 var fx = ControllerBuilder.Rebuild(UnseenController);
-                fx.Bool(WirenookSignals.Unseen).Float(WirenookSignals.Hidden).Float(WirenookSignals.Spectral).Float(WirenookSignals.Drawn);
-                fx.Declare(Presence.NotDrawnHere).Declare(Presence.SpectralHere).Declare(Presence.ApparentHere);
-                AnimationClip Body(string name, int drawn, float light, float seconds = 1f / 60f) => fx.Clip(name, clip => clip
-                    .Constant(path, typeof(SkinnedMeshRenderer), "m_Enabled", drawn > 0 ? 1f : 0f, seconds)
-                    .Material<SkinnedMeshRenderer>(materials, Presence.SpectralProperty, AnimationCurve.Constant(0f, seconds, light))
-                    .Parameter(WirenookSignals.Drawn, AnimationCurve.Constant(0f, seconds, drawn)));
+                fx.Bool(WirenookSignals.Unseen).Float(WirenookSignals.Hidden).Float(WirenookSignals.Spectral).Float(WirenookSignals.Drawn)
+                    .Float(WirenookSignals.Vanished);
+                fx.Declare(Presence.NotDrawnHere).Declare(Presence.SpectralHere).Declare(Presence.ApparentHere).Declare(Presence.VanishedHere);
+                AnimationClip Body(string name, int drawn, float light, float seconds = 1f / 60f, int look = SpectralLook.Default) =>
+                    fx.Clip(name, clip => clip
+                        .Constant(path, typeof(SkinnedMeshRenderer), "m_Enabled", drawn > 0 ? 1f : 0f, seconds)
+                        .Material<SkinnedMeshRenderer>(materials, Presence.SpectralProperty, AnimationCurve.Constant(0f, seconds, light))
+                        .Material<SkinnedMeshRenderer>(materials, SpectralLook.Property, AnimationCurve.Constant(0f, seconds, look))
+                        .Parameter(WirenookSignals.Drawn, AnimationCurve.Constant(0f, seconds, drawn)));
 
                 var layer = fx.Layer(UnseenLayer);
                 var loading = layer.State("Loading", Body("not drawn yet", 0, 0f, LoadingSeconds));
+                var seen = Presence.DrawnHere.And(Presence.VanishedHere.Not());
                 var states = new[]
                 {
                     (state: layer.State(NotDrawnState, Body("not drawn", 0, 0f)), audience: Presence.NotDrawnHere),
                     (state: layer.State(DrawnState, Body("drawn", 1, 0f)),
-                        audience: Presence.DrawnHere.And(Presence.SpectralHere.Not()).And(Presence.ApparentHere.Not())),
-                    (state: layer.State(SpectreState, Body("drawn as a spectre", 2, 1f)), audience: Presence.DrawnHere.And(Presence.SpectralHere)),
+                        audience: seen.And(Presence.SpectralHere.Not()).And(Presence.ApparentHere.Not())),
+                    (state: layer.State(SpectreState, Body("drawn as a spectre", 2, 1f)), audience: seen.And(Presence.SpectralHere)),
                     (state: layer.State(ApparitionState, Body("drawn as an apparition", 3, PresenceModel.ApparitionLight)),
-                        audience: Presence.DrawnHere.And(Presence.SpectralHere.Not()).And(Presence.ApparentHere)),
+                        audience: seen.And(Presence.SpectralHere.Not()).And(Presence.ApparentHere)),
+                    // A spectre to everything that asks how the figure is drawn (and on mobile, the one spectre there is).
+                    (state: layer.State(VanishedState, Body("drawn as mist", 2, 1f, look: SpectralLook.Mist)),
+                        audience: Presence.DrawnHere.And(Presence.VanishedHere)),
                 };
                 loading.To(states[0].state).AfterTime(1f);
                 foreach (var from in states)
@@ -225,7 +240,7 @@ namespace Wirenook.AdventureTools.Editor
 
                 FeaturePrefab.Merge(root, fx.Controller);
                 FeaturePrefab.Parameters(root, FeaturePrefab.SyncedBool(WirenookSignals.Unseen), Own(WirenookSignals.Hidden),
-                    Own(WirenookSignals.Spectral), Own(WirenookSignals.Drawn));
+                    Own(WirenookSignals.Spectral), Own(WirenookSignals.Drawn), Own(WirenookSignals.Vanished));
                 FeaturePrefab.InstallMenu(root);
                 FeaturePrefab.MenuToggle(root, UnseenLabel, UnseenIcon, WirenookSignals.Unseen);
                 FeaturePrefab.Describe(root, UnseenFeature, "Invisible switch", UnseenIcon, tag: "");
