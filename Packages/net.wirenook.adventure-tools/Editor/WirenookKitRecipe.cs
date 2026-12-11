@@ -22,9 +22,6 @@ namespace Wirenook.AdventureTools.Editor
     [CreateAssetMenu(menuName = "Wirenook/Game Master Kit Recipe", fileName = "My Game Master Kit")]
     public sealed class WirenookKitRecipe : ScriptableObject
     {
-        [Tooltip("Built for someone at a desk: things are aimed with the head and set down from the menu.")]
-        public bool Desktop;
-
         [Tooltip("Effects of your own, each set down and sized like a zone marker. Only you see the ring round one; everyone it is shown to sees the effect.")]
         public List<EffectZone> EffectZones = new List<EffectZone>();
 
@@ -51,7 +48,6 @@ namespace Wirenook.AdventureTools.Editor
             if (EffectZones.Count > 0) tools.Add(new EffectZoneTool(EffectZones));
             return new GameMasterOptions
             {
-                Desktop = Desktop,
                 Tools = tools,
                 FeatureId = GameMasterBuild.FeatureId + "-" + Slug(name),
                 FeatureLabel = GameMaster.Role + "'s kit: " + name,

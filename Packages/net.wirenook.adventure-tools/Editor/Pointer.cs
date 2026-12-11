@@ -31,14 +31,7 @@ namespace Wirenook.AdventureTools.Editor
         /// <summary>The colour of the light, the beam and the dot: a swatch of the stage's material that follows the signature colour.</summary>
         public string Swatch = "glow-cyan";
 
-        /// <summary>
-        /// Point with the head and not the hand: the ray leaves from between
-        /// the eyes and runs the way the wearer looks. For someone at a desk,
-        /// whose hands go nowhere. The light stays on the fingertip.
-        /// </summary>
-        public bool FromHead;
-
-        /// <summary>Metres above the feet the eyes are, for a ray from the head.</summary>
+        /// <summary>Metres above the feet the eyes are: where the ray leaves from for a wearer at a desk.</summary>
         public float EyeHeight = 1.55f;
     }
 
@@ -59,13 +52,22 @@ namespace Wirenook.AdventureTools.Editor
     ///                   other players, held on the fingertip by a
     ///                   constraint. Cast by every client for itself while
     ///                   the laser is on, so nothing of it is synced.
+    ///   Head/Eyes       between the eyes, facing the way the wearer looks:
+    ///                   where the ray is held instead for a wearer at a desk
     ///   Finger/Tip      the last joint of the index finger: the glow, and
     ///                   on PC a trail behind it
     ///   Dot             where the ray ends; the raycast moves it
     ///
-    /// The ray follows the hand and not the finger: a fist is how something
-    /// is set down (see <see cref="Stage"/>), and a ray along a curled
+    /// The ray follows the hand and not the finger: a ray along a curled
     /// finger would point at the palm.
+    ///
+    /// At a desk a hand points nowhere in particular, so there the ray
+    /// leaves from between the eyes and runs the way the head faces. Which
+    /// it is, is VRChat's own VRMode, which every copy of the avatar is told
+    /// about its wearer: one avatar serves both, and a viewer's copy casts
+    /// the laser from where the wearer's does. In VR the ray is where it
+    /// would be with no head to point from at all. The light stays on the
+    /// fingertip either way.
     ///
     /// The glow, the beam and the dot are shapes in a mesh the caller owns
     /// (<see cref="AddShapes"/>), so they cost no mesh or material slot of
@@ -111,6 +113,7 @@ namespace Wirenook.AdventureTools.Editor
 
         private readonly GameObject _root;
         private Transform _ray;
+        private Transform _eyes;
         private Transform _beam;
         private Transform _dotMark;
 
@@ -164,49 +167,39 @@ namespace Wirenook.AdventureTools.Editor
             var grip = FeaturePrefab.Child(hand, "Grip");
             var ray = FeaturePrefab.Child(grip, "Ray");
             _ray = ray.transform;
-            var fit = grip.GetComponent<WirenookHandGrip>();
-            var ride = ray.GetComponent<VRCPositionConstraint>();
-            if (Options.FromHead)
-            {
-                // Under the head, where it stands now: between the eyes,
-                // facing the way the avatar does, whatever the head bone's
-                // own axes are.
-                var proxy = FeaturePrefab.Ensure<ModularAvatarBoneProxy>(hand);
-                proxy.boneReference = HumanBodyBones.Head;
-                proxy.subPath = "";
-                proxy.attachmentMode = BoneProxyAttachmentMode.AsChildKeepWorldPose;
-                hand.transform.localPosition = new Vector3(0f, Options.EyeHeight, 0.08f);
-                hand.transform.localRotation = Quaternion.identity;
-                grip.transform.localPosition = Vector3.zero;
-                grip.transform.localRotation = Quaternion.identity;
-                ray.transform.localPosition = Vector3.zero;
-                ray.transform.localRotation = Quaternion.identity;
-                if (fit != null) Object.DestroyImmediate(fit);
-                if (ride != null) Object.DestroyImmediate(ride);
-            }
-            else
-            {
-                hand.transform.localPosition = Vector3.zero;
-                hand.transform.localRotation = Quaternion.identity;
-                FeaturePrefab.AttachToBone(hand, Options.Hand);
-                fit = FeaturePrefab.Ensure<WirenookHandGrip>(grip);
-                fit.hand = Options.Hand;
-                fit.alongFingers = 0.07f;
-                fit.intoPalm = 0f;
-                // Nothing is held: the hand keeps its own pose.
-                fit.held = new List<WirenookHeldWhen>();
+            hand.transform.localPosition = Vector3.zero;
+            hand.transform.localRotation = Quaternion.identity;
+            // One built for a desk alone had this object on the head.
+            FeaturePrefab.AttachToBone(hand, Options.Hand);
+            var fit = FeaturePrefab.Ensure<WirenookHandGrip>(grip);
+            fit.hand = Options.Hand;
+            fit.alongFingers = 0.07f;
+            fit.intoPalm = 0f;
+            // Nothing is held: the hand keeps its own pose.
+            fit.held = new List<WirenookHeldWhen>();
 
-                // It leaves from the fingertip and runs the way the hand points.
-                ride = FeaturePrefab.Ensure<VRCPositionConstraint>(ray);
-                ride.ClearSources();
-                ride.AddSource(new VRCConstraintSource { SourceTransform = Tip, Weight = 1f });
-                ride.PositionOffset = Vector3.zero;
-                ride.IsActive = true;
-                // Unlocked constraints re-measure their offset instead of moving the object.
-                ride.Locked = true;
-                ride.FreezeToWorld = false;
-                ride.RebakeOffsetsWhenUnfrozen = false;
-            }
+            // Between the eyes, facing the way the avatar does, whatever the
+            // head bone's own axes are. By a bone proxy, which a rig with a
+            // free head (WirenookFreeHead) sends to the head people see.
+            var head = FeaturePrefab.Child(holder, "Head");
+            var proxy = FeaturePrefab.Ensure<ModularAvatarBoneProxy>(head);
+            proxy.boneReference = HumanBodyBones.Head;
+            proxy.subPath = "";
+            proxy.attachmentMode = BoneProxyAttachmentMode.AsChildKeepWorldPose;
+            head.transform.localPosition = new Vector3(0f, Options.EyeHeight, 0.08f);
+            head.transform.localRotation = Quaternion.identity;
+            _eyes = GameMasterBuild.Bone(head, "Eyes", Vector3.zero);
+
+            // In VR it leaves from the fingertip and runs the way the hand
+            // points: the fingertip's place and the grip's turn, which is
+            // the turn it has from the grip as its child anyway. At a desk
+            // both are the eyes' (AddLayers).
+            ray.transform.localPosition = Vector3.zero;
+            ray.transform.localRotation = Quaternion.identity;
+            var ride = Hold<VRCPositionConstraint>(ray, Tip);
+            ride.PositionOffset = Vector3.zero;
+            var turn = Hold<VRCRotationConstraint>(ray, grip.transform);
+            turn.RotationOffset = Vector3.zero;
 
             var dot = FeaturePrefab.Child(_root, "Dot");
             Dot = dot.transform;
@@ -227,6 +220,21 @@ namespace Wirenook.AdventureTools.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
             // Cast only while something needs it (AddLayers).
             raycast.enabled = false;
+        }
+
+        /// <summary>A constraint that holds the ray on the hand's side of things, or on the eyes: all of the one or all of the other.</summary>
+        private T Hold<T>(GameObject ray, Transform inVr) where T : VRCConstraintBase
+        {
+            var constraint = FeaturePrefab.Ensure<T>(ray);
+            constraint.ClearSources();
+            constraint.AddSource(new VRCConstraintSource { SourceTransform = inVr, Weight = 1f });
+            constraint.AddSource(new VRCConstraintSource { SourceTransform = _eyes, Weight = 0f });
+            constraint.IsActive = true;
+            // Unlocked constraints re-measure their offset instead of moving the object.
+            constraint.Locked = true;
+            constraint.FreezeToWorld = false;
+            constraint.RebakeOffsetsWhenUnfrozen = false;
+            return constraint;
         }
 
         /// <summary>Adds the glow, the beam and the dot to a mesh.</summary>
@@ -255,7 +263,7 @@ namespace Wirenook.AdventureTools.Editor
         public void AddLayers(ControllerBuilder fx, Audience alsoCast = null, System.Action<ClipBuilder> keepDrawn = null)
         {
             alsoCast = alsoCast ?? Audience.Nobody;
-            fx.Bool(Light).Bool(Gestures, true).Bool(Laser).Bool(Hit).Float(Ratio).Int(Gesture);
+            fx.Bool(Light).Bool(Gestures, true).Bool(Laser).Bool(Hit).Float(Ratio).Int(Gesture).Int("VRMode");
 
             var pointing = Audience.WhenTrue(Gestures).And(Audience.WhenEqual(Gesture, FingerPoint));
             var beaming = Audience.WhenTrue(Laser).Or(alsoCast);
@@ -282,6 +290,25 @@ namespace Wirenook.AdventureTools.Editor
             AnimationClip Cast(bool casting) => fx.Clip(casting ? "pointer cast" : "pointer rest", clip =>
                 clip.Constant(rayPath, typeof(VRCRaycast), "m_Enabled", casting ? 1f : 0f));
             beaming.Layer(fx, "Pointer Ray", Cast(true), Cast(false));
+
+            // Where the ray leaves from: the hand in VR, the eyes at a desk.
+            // On every client, by the wearer's VRMode, which VRChat tells
+            // each copy of the avatar: a viewer's ray leaves from where the
+            // wearer's does. It rests on the hand, so a copy that has not
+            // been told yet, and a wearer in VR, never see it move.
+            AnimationClip From(bool hand) => fx.Clip(hand ? "pointer from the hand" : "pointer from the head", clip =>
+            {
+                foreach (var held in new[] { typeof(VRCPositionConstraint), typeof(VRCRotationConstraint) })
+                {
+                    clip.Constant(rayPath, held, "Sources.source0.Weight", hand ? 1f : 0f)
+                        .Constant(rayPath, held, "Sources.source1.Weight", hand ? 0f : 1f);
+                }
+            });
+            var from = fx.Layer("Pointer From");
+            var handed = from.State("Hand", From(true));
+            var headed = from.State("Head", From(false));
+            handed.To(headed).NotEqual("VRMode", 1);
+            headed.To(handed).Equal("VRMode", 1);
 
             // The beam: a metre long at rest, stretched along the ray to
             // where it ends. The clip sweeps the whole reach and the ray's

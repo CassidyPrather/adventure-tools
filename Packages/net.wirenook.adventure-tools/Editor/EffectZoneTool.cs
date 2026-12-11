@@ -253,9 +253,10 @@ namespace Wirenook.AdventureTools.Editor
                 }
 
                 kit.Stage.MenuAim(FeaturePrefab.Child(own, "Menu Aim"), thing, "Aim");
-                kit.Stage.MenuSet(FeaturePrefab.Child(own, "Menu Set"));
                 kit.Stage.MenuShown(FeaturePrefab.Child(own, "Menu Shown"), thing, "Shown");
                 kit.Stage.MenuValue(FeaturePrefab.Child(own, "Menu Size"), thing, "Size", "size");
+                // With the dial: an effect of someone's own may well have a front.
+                kit.Stage.MenuSet(FeaturePrefab.Child(own, "Menu Set"));
             }
 
             // Zones taken off the list since the last build.

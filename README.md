@@ -544,7 +544,7 @@ every platform, where the avatar has the dial for one.
 124 synced bits in all, of the 256 an avatar may have. The four sizes
 ride the bus for eight bits between them, and the headings of all six
 things for eight more (below). What it costs in
-rank, on PC: one raycast, 20 contacts that count (the key's) and 9 that run on the wearer's client alone, 19
+rank, on PC: one raycast, 20 contacts that count (the key's) and 9 that run on the wearer's client alone, 24
 constraints, one station, four audio sources, two skinned meshes with
 five material slots between them, a trail and the notices' card, and
 about 11,700 triangles, of which half are the shapes only PC draws. On
@@ -601,11 +601,22 @@ feet", like the pause, faces the way you do. Of the things the kit sets
 down, the portal's two ends show it, with an arrow on the ground; a zone
 and the pause are round.
 
-**At a desk.** `Wirenook Game Master (Desktop)` is the same kit for
-someone without hands to aim with: the ray leaves from between the eyes
-and runs the way they look, "Set down" in a thing's menu places it, and a
-dial beside it turns it. It is a prefab of its own for an avatar of its
-own; the kit for a headset carries none of it.
+**At a desk.** The same kit serves someone without hands to aim with,
+and knows which it has by VRChat's own `VRMode`: the ray leaves from
+between the eyes and runs the way they look, "Set down" on the page a
+thing is aimed from places it, and the thing faces them until "Turn it"
+beside that turns it. No hand is read there at all: neither the wrist
+for the turn nor a hand that an emote brings to where the button would
+be. Every copy of an avatar is told its wearer's `VRMode`, so a viewer
+sees the laser leave from the head as well.
+
+In VR nothing is taken away and nothing moves: the ray, the button and
+the wrist are as described above. "Set down" and "Turn it" are the last
+entries of the pages they are on (each zone's, which has no "Turn it"
+since a zone is round, and the portal's), and they work in a headset
+too: "Set down" is a second way to press, and the dial turns the thing
+on top of the wrist. Until 2026-12-11 the kit for a desk was a prefab of
+its own, `Wirenook Game Master (Desktop)`, for an avatar of its own.
 
 Every thing also has **a value**, a number from 0 to 1 that all clients
 read under one name: the size of a zone or of the pause. The wearer sets
@@ -808,6 +819,9 @@ start with, and the choice is kept), the pointing gesture lights it too.
 "Laser" adds a beam from the fingertip to a dot on whatever it meets,
 world or player, thirty metres at most. Every viewer's client casts that
 ray for itself from the hand as it sees it, so nothing of it is synced.
+At a desk, where a hand points nowhere in particular, the ray leaves
+from between your eyes and runs the way you look, for you and for
+everyone watching; the light stays on the fingertip.
 
 The ray runs the way the hand points, not the finger, so that it stays
 put while the hand turns over to turn what it aims. All of it is drawn
@@ -917,7 +931,7 @@ before any tool's second:
 | `Things(plan)` | Names what it sets down: `plan.Thing("Trap")`, or `plan.Thing("Alarm", atFeet: true)` for something dropped where the wearer stands. `value:` is what the thing's value rests at, and `rehearsed: true` makes it part of a course (below). |
 | `Build(kit)` | Makes its objects. `kit.Stage.Hold("Trap", kit.Stage["Trap"])` gives a bone that stands where the thing does and rides the wearer's aim while they place it. `kit.Solid` is the mesh every platform draws (`ShapeMesh`: boxes, rings, bends, balls, slices of a ball, in swatches of the wirenook palette, of which `glow-cyan` and `cyan` follow the signature colour). `kit.Effects` is the PC-only mesh; `kit.Effect(material)` gives a slot in it. |
 | `Layers(kit)` | Adds its layers to `kit.Fx`. `kit.Stage.Show(fx, name, paths, audience)` pops bones in for an audience and keeps the meshes' bounds whole meanwhile. A thing has `Standing` (on show, for a client that knows where), `Mine` (the wearer, while placing it) and `Shown` (either) as audiences, to narrow with `And` (see [selective-animation](https://github.com/CassidyPrather/selective-animation)); `GameMaster.Backstage` is the people backstage and the wearer. |
-| `Menu(kit)` | Adds its parameters to `kit.Parameters` and its folder with `kit.Folder(label, icon)`; `kit.Stage.MenuAim`, `MenuNow`, `MenuShown` and `MenuSet` are the stage's controls for a thing (`MenuSet` only does anything on a kit for a desk). They bring their own icons (`aim`, `drop`, `seen`); give a folder and anything of your own an icon no other label uses ([one icon, one meaning](https://github.com/CassidyPrather/wirenook-assets/blob/main/Packages/net.wirenook.assets/Icons/README.md)). |
+| `Menu(kit)` | Adds its parameters to `kit.Parameters` and its folder with `kit.Folder(label, icon)`; `kit.Stage.MenuAim`, `MenuNow`, `MenuShown` and `MenuSet` are the stage's controls for a thing (`MenuSet` is "Set down" and the dial that turns, which are all a wearer at a desk has to put a thing down with: call it last on every page that has a `MenuAim`, with `dial: false` where the things are round; the check fails a page without it). They bring their own icons (`aim`, `drop`, `seen`); give a folder and anything of your own an icon no other label uses ([one icon, one meaning](https://github.com/CassidyPrather/wirenook-assets/blob/main/Packages/net.wirenook.assets/Icons/README.md)). |
 
 **A value for each thing.** `thing.Value` is a float every client has
 (the stage's bus carries it): read it with `MotionTime` for a size, and
@@ -1008,9 +1022,16 @@ times a second (world-sync's check does the standing-in):
   viewer.
 - **The pause.** Its dial runs from 3 to 64 m; the dark comes on with it
   and stays as long as it does; the card has gone after 7.2 s.
-- **At a desk.** The desktop kit has no button and no wrist's receiver;
-  its dial turns the thing from facing the wearer once round, and "Set
-  down" places it.
+- **At a desk**, which is the same kit told that its wearer's `VRMode`
+  is 0: the ray is held on the eyes, on the wearer's copy and on a
+  viewer's; there is no button; the thing faces the wearer whatever the
+  hand reads, and the dial turns it once round from there; a hand where
+  the button would be sets nothing down, and one left there does not
+  stop the next thing; "Set down" places it, and a viewer has it there.
+  Back in VR the ray is on the hand again for both, the dial turns on
+  top of the wrist and "Set down" presses too. Every page a thing is
+  aimed from has "Set down" as its last entry but for the dial, and none
+  has more than eight.
 - **What it carries**: the counts above, and that nothing every platform
   draws is skinned to a bone mobile builds leave out.
 - **The sizes on the bus**, by world-sync's check: every slot's value
@@ -1063,6 +1084,16 @@ Not checked, because only a client can. For each, what to do to find out:
   turns the mark. This rests on a contact receiver reading another
   sender's position in its own turned axes. Then set the door down
   turned: its arrow should point the way the mark's did.
+- **At a desk.** Wear it on desktop: aim a zone and look about, and the
+  hologram should ride where you look; "Set down" should leave it. Aim
+  the door, turn "Turn it" and watch the mark's arrow go round from
+  pointing at you. Switch the laser on with a friend watching: they
+  should see the beam leave from your head, not from the hand hanging at
+  your side. That rests on VRChat telling every copy of an avatar its
+  wearer's `VRMode`, which its documentation says it does and nothing
+  here has seen. Then, in VR, that the laser still leaves from the
+  fingertip exactly as it did: the ray is now held there by two
+  constraints where it was one and its parent's turn.
 - **The portal.** That a station whose arrival point is far from its
   collider takes a traveller there, as the catch-up portal of
   avatar-stations also assumes, that they face the pad's arrow, and that

@@ -22,15 +22,6 @@ namespace Wirenook.AdventureTools.Editor
         /// <summary>Where a thing goes when the hand points at nothing, from the avatar's feet.</summary>
         public Vector3 InFront = new Vector3(0f, 0f, 1f);
 
-        /// <summary>
-        /// Built for someone at a desk: a thing is set down from the menu
-        /// and turned by a dial there, and there is no button to press,
-        /// because there are no hands to press it with. The pointer such a
-        /// stage aims with should point from the head
-        /// (<see cref="PointerOptions.FromHead"/>).
-        /// </summary>
-        public bool Desktop;
-
         /// <summary>Metres the button floats above the wrist of the pointing hand, wherever that hand goes.</summary>
         public float ButtonAbove = 0.12f;
     }
@@ -122,9 +113,14 @@ namespace Wirenook.AdventureTools.Editor
     /// until the wearer raises one synced bit, <see cref="Live"/>, and the
     /// whole course is there for everyone at once.
     ///
-    /// A stage built for a desk (<see cref="StageOptions.Desktop"/>) has
-    /// no button and no reading of a wrist: "Set down" in the menu places
-    /// the thing and a dial beside it turns it.
+    /// One stage serves a wearer in VR and one at a desk, told apart by
+    /// VRChat's own VRMode. In VR the pointing hand aims, the button over
+    /// its wrist sets the thing down and the turn of that wrist turns it.
+    /// At a desk the head aims (<see cref="Pointer"/>), there is no button
+    /// and no hand is read: "Set down" in the menu places the thing, it
+    /// faces the wearer, and "Turn it" beside that turns it
+    /// (<see cref="PlacerOptions.DeskByMenu"/>). Both entries work in VR
+    /// too, the dial on top of the wrist.
     ///
     /// Nothing here draws anything but the mark the wearer aims with and
     /// the button. A tool holds its own bones on a thing
@@ -147,10 +143,10 @@ namespace Wirenook.AdventureTools.Editor
         /// <summary>The menu's: the number of a thing to set down at once. The wearer's client only.</summary>
         public string Now => Placer.Now;
 
-        /// <summary>The menu's, on a stage built for a desk: set the thing being aimed down.</summary>
+        /// <summary>The menu's: set the thing being aimed down. All there is at a desk; another way to press in VR.</summary>
         public string Set => Placer.Set;
 
-        /// <summary>The menu's, on a stage built for a desk: which way the thing being aimed faces, as a share of a turn.</summary>
+        /// <summary>The menu's: how far the thing being aimed is turned, as a share of a turn: from facing the wearer at a desk, on top of the wrist in VR.</summary>
         public string Dial => Placer.Dial;
 
         /// <summary>The menu's: take everything away.</summary>
@@ -222,9 +218,10 @@ namespace Wirenook.AdventureTools.Editor
                 Layers = "Stage",
                 Range = Options.Range,
                 InFront = Options.InFront,
-                Hands = !Options.Desktop,
-                Dial = Options.Desktop,
-                MenuSet = Options.Desktop,
+                Hands = true,
+                Dial = true,
+                MenuSet = true,
+                DeskByMenu = true,
                 ButtonAbove = Options.ButtonAbove,
                 SoundPath = GameMaster.SoundPath,
             }, things.Select(thing => new PlacerPlan(thing.name, thing.atFeet, thing.value)).ToArray());
@@ -348,12 +345,19 @@ namespace Wirenook.AdventureTools.Editor
         public void MenuShown(GameObject holder, StageThing thing, string label, string icon = "seen") => Placer.MenuShown(holder, thing.Placer, label, icon);
 
         /// <summary>
-        /// On a stage built for a desk: the menu button that sets down
-        /// whatever is being aimed, and beside it the dial that turns it.
-        /// On any other stage the button over the wrist does that, and this
-        /// takes the entry away if an earlier build left one.
+        /// The menu button that sets down whatever is being aimed, and
+        /// after it the dial that turns it: what a wearer at a desk has in
+        /// place of the button over the wrist and the turn of the hand, on
+        /// the page they aim from. They go last on that page, so call this
+        /// after the page's other entries: a wearer in VR finds what was
+        /// there where it was.
         /// </summary>
-        public void MenuSet(GameObject holder, string label = "Set down", string icon = "drop") => Placer.MenuSet(holder, label, icon);
+        /// <param name="dial">False for a page whose things are round, where a turn shows nothing: the button alone.</param>
+        public void MenuSet(GameObject holder, string label = "Set down", string icon = "drop", bool dial = true)
+        {
+            holder.transform.SetAsLastSibling();
+            Placer.MenuSet(holder, label, icon, dial);
+        }
 
         /// <summary>A dial in the menu for a thing's value. It is the wearer's own; the bus tells everyone else.</summary>
         public void MenuValue(GameObject holder, StageThing thing, string label, string icon) => Placer.MenuValue(holder, thing.Placer, label, icon);

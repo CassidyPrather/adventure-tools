@@ -8,6 +8,7 @@ using UnityEditor.Animations;
 using UnityEngine;
 using VRC.Dynamics;
 using VRC.SDK3.Avatars.Components;
+using VRC.SDK3.Dynamics.Constraint.Components;
 using VRC.SDK3.Dynamics.Contact.Components;
 using Wirenook.AdventureTools.Core;
 using Wirenook.Assets;
@@ -75,7 +76,7 @@ namespace Wirenook.AdventureTools.Editor
             Turning(prefab, controller, things, text, problems);
             Pausing(prefab, controller, text, problems);
             Blocking(prefab, controller, text, problems);
-            AtADesk(things, text, problems);
+            AtADesk(prefab, controller, things, text, problems);
             Dice(prefab, controller, text, problems);
             Audiences(prefab, controller, things, text, problems);
             Key(prefab, controller, text, problems);
@@ -412,8 +413,8 @@ namespace Wirenook.AdventureTools.Editor
                 }
 
                 // The wrist. What the hand reads is "up" as it lies across the hand, however long: only its direction counts.
-                var turn = wearer.Instance.transform.Find("Bus/World/Turn Base/Turn");
-                var resting = viewer.Instance.transform.Find("Bus/World/Turn Base/Turn");
+                var turn = wearer.Instance.transform.Find(TurnPath);
+                var resting = viewer.Instance.transform.Find(TurnPath);
                 wearer.Animator.SetInteger(aim, zone.slot);
                 var worst = 0f;
                 foreach (var degrees in new[] { 0f, 20f, 45f, 90f, 133f, 180f, -90f, -45f, -160f })
@@ -656,62 +657,240 @@ namespace Wirenook.AdventureTools.Editor
             }
         }
 
+        /// <summary>The turn the wrist gives, under the twist the dial gives.</summary>
+        private const string TwistPath = "Bus/World/Turn Base/Twist";
+        private const string TurnPath = TwistPath + "/Turn";
+        private const string RayPath = "Pointer/Hand/Grip/Ray";
+
         /// <summary>
-        /// The kit built for a desk: no button and no reading of a wrist;
-        /// the menu sets down and a dial turns.
+        /// What a kit has to be made of to serve a wearer at a desk as well
+        /// as one in VR, for the plain kit and any kit built from it: the
+        /// ray's two homes, and "Set down" on every page a thing is aimed
+        /// from, last on it, on a page of no more than eight.
         /// </summary>
-        private static void AtADesk(List<(string name, int slot, bool atFeet)> things, StringBuilder text, List<string> problems)
+        /// <returns>The pages, counted, for a report.</returns>
+        public static string DeskParts(GameObject prefab, List<string> problems)
         {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(GameMasterBuild.DeskPrefab);
-            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(GameMasterBuild.DeskController);
-            if (prefab == null || controller == null)
+            // The ray: on the fingertip, turned as the hand is, with the eyes as the other source of both.
+            var ray = prefab.transform.Find(RayPath);
+            var eyes = prefab.transform.Find("Pointer/Head/Eyes");
+            var tip = prefab.transform.Find("Pointer/Finger/Tip");
+            bool Held(VRCConstraintBase constraint, Transform inVr) =>
+                constraint != null && constraint.IsActive && constraint.Locked && constraint.Sources.Count == 2 &&
+                constraint.Sources[0].SourceTransform == inVr && constraint.Sources[1].SourceTransform == eyes &&
+                Mathf.Approximately(constraint.Sources[0].Weight, 1f) && Mathf.Approximately(constraint.Sources[1].Weight, 0f);
+            if (ray == null || eyes == null || tip == null)
             {
-                problems.Add("Missing " + GameMasterBuild.DeskPrefab + " or its controller.");
-                return;
+                problems.Add("The pointer has no ray, no fingertip or no eyes to point from at a desk.");
+                return "";
             }
 
-            if (prefab.transform.Find("Stage/Button") != null || prefab.GetComponentsInChildren<VRCContactReceiver>(true).Any(receiver => receiver.name == "Roll Receiver"))
-                problems.Add("The kit for a desk carries the button or the wrist's receiver, which need hands.");
-            if (prefab.GetComponentsInChildren<WirenookHandGrip>(true).Any(grip => grip.transform.parent != null && grip.transform.parent.name == "Hand" &&
-                                                                                 grip.transform.parent.parent != null && grip.transform.parent.parent.name == "Pointer"))
-                problems.Add("The kit for a desk still fits its ray to a hand.");
-            var items = prefab.GetComponentsInChildren<ModularAvatarMenuItem>(true);
-            if (!items.Any(item => item.Control.parameter != null && item.Control.parameter.name == StagePrefix + "/Set") ||
-                !items.Any(item => item.Control.subParameters != null && item.Control.subParameters.Any(sub => sub.name == StagePrefix + "/Dial")))
-                problems.Add("The kit for a desk has no \"Set down\" or no dial to turn with in its menu.");
-            var headset = AssetDatabase.LoadAssetAtPath<GameObject>(GameMasterBuild.KitPrefab);
-            if (headset.GetComponentsInChildren<ModularAvatarMenuItem>(true).Any(item => item.Control.parameter != null && item.Control.parameter.name == StagePrefix + "/Set"))
-                problems.Add("The kit for a headset still has \"Set down\" in its menu.");
+            if (!Held(ray.GetComponent<VRCPositionConstraint>(), tip) || !Held(ray.GetComponent<VRCRotationConstraint>(), ray.parent))
+                problems.Add("The ray does not rest on the fingertip, turned as the hand is, with the eyes as what it goes to at a desk.");
+            if (ray.localPosition != Vector3.zero || ray.localRotation != Quaternion.identity)
+                problems.Add("The ray does not rest unturned on the grip: in VR it has to point exactly as the hand does.");
+            var mount = eyes.parent.GetComponent<ModularAvatarBoneProxy>();
+            if (mount == null || mount.boneReference != HumanBodyBones.Head || !string.IsNullOrEmpty(mount.subPath))
+                problems.Add("The eyes the ray leaves from at a desk are not mounted on the head by a bone proxy, which is what a rig with a free head redirects.");
 
-            var grid = new WorldGrid(512f);
-            var zone = things.First(thing => !thing.atFeet);
+            // The menu: "Set down" on every page a thing is aimed from, after what was there, and no page over VRChat's eight.
             string aim = StagePrefix + "/Aim", set = StagePrefix + "/Set", dial = StagePrefix + "/Dial";
-            using (var wearer = new Client(prefab, controller, BusPrefix, true, false))
+            var items = prefab.GetComponentsInChildren<ModularAvatarMenuItem>(true);
+            bool Sets(ModularAvatarMenuItem item) => item.Control.parameter != null && item.Control.parameter.name == set;
+            bool Dials(ModularAvatarMenuItem item) => item.Control.subParameters != null && item.Control.subParameters.Any(sub => sub.name == dial);
+            var pages = items.Where(item => item.Control.parameter != null && item.Control.parameter.name == aim)
+                .Select(item => item.transform.parent).Distinct().ToList();
+            var dials = 0;
+            foreach (var page in pages)
             {
-                void Run(float seconds)
+                var entries = page.Cast<Transform>().Select(child => child.GetComponent<ModularAvatarMenuItem>()).Where(item => item != null).ToList();
+                var at = entries.FindIndex(Sets);
+                if (at < 0)
                 {
-                    for (var elapsed = 0f; elapsed < seconds; elapsed += Step) wearer.Advance(grid);
+                    problems.Add("The page \"" + page.name + "\" aims a thing and has no \"Set down\": a wearer at a desk could not put it down from there.");
+                    continue;
                 }
 
-                var turn = wearer.Instance.transform.Find("Bus/World/Turn Base/Turn");
-                wearer.Animator.SetInteger(aim, zone.slot);
+                if (entries.Count(Sets) != 1 || entries.Count(Dials) > 1) problems.Add("The page \"" + page.name + "\" has \"Set down\" or the dial twice.");
+                var after = entries.Skip(at + 1).ToList();
+                if (after.Count > 1 || (after.Count == 1 && !Dials(after[0])))
+                    problems.Add("On the page \"" + page.name + "\", \"Set down\" and its dial are not the last entries: what a wearer in VR had there has moved.");
+                if (entries.Count > 8) problems.Add("The page \"" + page.name + "\" has " + entries.Count + " entries; past eight the menu makes a second page of them.");
+                dials += entries.Count(Dials);
+            }
+
+            if (items.Where(Sets).Any(item => !pages.Contains(item.transform.parent)) || items.Where(Dials).Any(item => !pages.Contains(item.transform.parent)))
+                problems.Add("\"Set down\" or its dial is on a page nothing is aimed from.");
+
+            return pages.Count + " pages a thing is aimed from (" + dials + " with the dial), none over eight entries";
+        }
+
+        /// <summary>
+        /// One kit for a headset and a desk, told apart by VRChat's VRMode,
+        /// which every copy of the avatar is told about its wearer.
+        ///
+        /// At a desk (what the kit built for a desk alone did, until
+        /// 2026-12-11): the ray leaves from between the eyes, for the
+        /// wearer and for a viewer; there is no button; no hand is read,
+        /// neither a wrist for the turn nor one in the button's place for a
+        /// press; the thing faces the wearer and the dial turns it once
+        /// round from there; "Set down" places it, on the page it is aimed
+        /// from.
+        ///
+        /// In VR: all of it is as it is without a desk in the world (the
+        /// rest of this check plays that), the dial turns on top of the
+        /// wrist and "Set down" presses too.
+        /// </summary>
+        private static void AtADesk(GameObject prefab, AnimatorController controller,
+            List<(string name, int slot, bool atFeet)> things, StringBuilder text, List<string> problems)
+        {
+            var parts = DeskParts(prefab, problems);
+            if (parts.Length == 0) return;
+            string aim = StagePrefix + "/Aim", set = StagePrefix + "/Set", dial = StagePrefix + "/Dial", push = StagePrefix + "/Push";
+
+            var grid = new WorldGrid(512f);
+            var free = things.Where(thing => !thing.atFeet).ToList();
+            var zone = free[0];
+            var other = free[free.Count - 1];
+            var synced = things.Select(thing => On(thing.name)).ToList();
+            using (var wearer = new Client(prefab, controller, BusPrefix, true, false))
+            using (var viewer = new Client(prefab, controller, BusPrefix, false, false))
+            {
+                wearer.AlsoSynced.AddRange(synced);
+                viewer.AlsoSynced.AddRange(synced);
+                // VRChat tells every copy of an avatar whether its wearer is in VR.
+                viewer.AlsoSynced.Add("VRMode");
+                var sinceSync = 0f;
+                void Run(float seconds)
+                {
+                    for (var elapsed = 0f; elapsed < seconds; elapsed += Step)
+                    {
+                        wearer.Advance(grid);
+                        sinceSync += Step;
+                        if (sinceSync >= NetworkSeconds)
+                        {
+                            sinceSync = 0f;
+                            viewer.Receive(wearer);
+                        }
+
+                        viewer.Ease(false);
+                        viewer.Advance(grid);
+                    }
+                }
+
+                // Where a client's ray is held: 1 on the hand, 0 on the eyes, and anything else is neither.
+                float OnHand(Client client)
+                {
+                    var held = client.Instance.transform.Find(RayPath);
+                    var place = held.GetComponent<VRCPositionConstraint>();
+                    var turned = held.GetComponent<VRCRotationConstraint>();
+                    var hand = place.Sources[0].Weight;
+                    var same = Mathf.Approximately(hand, turned.Sources[0].Weight) && Mathf.Approximately(place.Sources[1].Weight, 1f - hand) &&
+                               Mathf.Approximately(turned.Sources[1].Weight, 1f - hand);
+                    return same ? hand : -1f;
+                }
+
+                float Facing(Client client)
+                {
+                    var twist = client.Instance.transform.Find(TwistPath);
+                    var turn = client.Instance.transform.Find(TurnPath);
+                    return (twist.localRotation * turn.localRotation).eulerAngles.y;
+                }
+
+                bool Shown(Client client, string thing) => Size(client, "Stage/" + thing) > 0.5f;
+                bool Hidden(Client client, string thing) => Size(client, "Stage/" + thing) < 0.01f;
+                void Wrist(float degrees)
+                {
+                    wearer.Animator.SetFloat(StagePrefix + "/Roll_SenderLocalPositionX", Mathf.Sin(degrees * Mathf.Deg2Rad) * 0.45f);
+                    wearer.Animator.SetFloat(StagePrefix + "/Roll_SenderLocalPositionY", Mathf.Cos(degrees * Mathf.Deg2Rad) * 0.45f);
+                }
+
+                // In VR, wearer and viewer: the hand.
+                Run(0.3f);
+                if (!Mathf.Approximately(OnHand(wearer), 1f) || !Mathf.Approximately(OnHand(viewer), 1f))
+                    problems.Add("In VR the ray is not on the hand (the wearer's " + OnHand(wearer) + ", a viewer's " + OnHand(viewer) + ").");
+
+                // At a desk, wearer and viewer: the eyes.
+                wearer.Animator.SetInteger("VRMode", 0);
+                Run(0.3f);
+                if (!Mathf.Approximately(OnHand(wearer), 0f)) problems.Add("At a desk the wearer's ray is not on the eyes (" + OnHand(wearer) + ").");
+                if (!Mathf.Approximately(OnHand(viewer), 0f)) problems.Add("A viewer of a wearer at a desk casts the laser from the hand, not the eyes (" + OnHand(viewer) + ").");
+
+                // Aiming. The hand hangs turned any way it likes.
+                Wrist(70f);
                 wearer.Animator.SetFloat(dial, 0f);
-                Run(0.5f);
-                var rest = turn.localEulerAngles.y;
+                wearer.Animator.SetBool(Prefix + "/Finger/Ray" + VRCRaycast.PARAM_HIT, true);
+                wearer.Animator.SetInteger(aim, zone.slot);
+                Run(0.6f);
+                var rest = Facing(wearer);
                 wearer.Animator.SetFloat(dial, 0.25f);
                 Run(0.2f);
-                var quarter = turn.localEulerAngles.y;
+                var quarter = Facing(wearer);
                 if (Mathf.Abs(Mathf.DeltaAngle(rest, 180f)) > 0.5f || Mathf.Abs(Mathf.DeltaAngle(quarter, 270f)) > 0.5f)
-                    problems.Add("At a desk the dial should turn the thing from facing its wearer once round; it gives " + rest.ToString("0") + " and " + quarter.ToString("0") + " degrees.");
+                    problems.Add("At a desk the dial should turn the thing from facing its wearer once round, whatever the hand does; it gives " +
+                                 rest.ToString("0") + " and " + quarter.ToString("0") + " degrees.");
+                if (!Hidden(wearer, "Button")) problems.Add("The button is out for a wearer at a desk.");
+                if (!Shown(wearer, "Mark") || !Shown(wearer, zone.name)) problems.Add("A wearer at a desk does not see the mark or the thing while aiming.");
+                if (!Hidden(viewer, "Mark") || !Hidden(viewer, zone.name)) problems.Add("A viewer sees the mark or the thing while a wearer at a desk is still aiming.");
+                // An emote brings the other hand to where the button would be, as a push in VR would, and leaves it there.
+                wearer.Animator.SetFloat(push, 0.9f);
+                Run(1.2f);
+                if (wearer.Animator.GetInteger(aim) != zone.slot || wearer.Animator.GetBool(On(zone.name)))
+                    problems.Add("At a desk a hand where the button would be set the thing down; only the menu should.");
 
-                wearer.Cursor = new Vector3(-6f, 0f, 2f);
+                // "Set down", with the hand still there.
+                var spot = new Vector3(-6f, 0f, 2f);
+                wearer.Cursor = spot;
                 wearer.Animator.SetBool(set, true);
                 Run(0.2f);
                 wearer.Animator.SetBool(set, false);
                 Run(ShownWithinSeconds + 1f);
-                if (!wearer.Animator.GetBool(On(zone.name)) || (wearer.Pose(zone.slot).position - wearer.Cursor).magnitude > 0.05f)
+                if (!wearer.Animator.GetBool(On(zone.name)) || (wearer.Pose(zone.slot).position - spot).magnitude > 0.05f)
                     problems.Add("At a desk, \"Set down\" in the menu did not set the thing down.");
-                text.AppendLine("At a desk: aimed with the head, set down from the menu, turned by a dial");
+                if (!Shown(viewer, zone.name) || (viewer.Pose(zone.slot).position - spot).magnitude > 0.05f)
+                    problems.Add("A viewer does not have what a wearer at a desk set down where it was set down.");
+                if (wearer.Animator.GetInteger(aim) != 0) problems.Add("At a desk, setting a thing down did not end the aiming.");
+
+                // And the next thing, though the hand never left.
+                var next = new Vector3(8f, 0f, -3f);
+                wearer.Cursor = next;
+                wearer.Animator.SetInteger(aim, other.slot);
+                Run(0.6f);
+                wearer.Animator.SetBool(set, true);
+                Run(0.2f);
+                wearer.Animator.SetBool(set, false);
+                Run(ShownWithinSeconds + 1f);
+                if (!wearer.Animator.GetBool(On(other.name)) || (wearer.Pose(other.slot).position - next).magnitude > 0.05f)
+                    problems.Add("At a desk, a second thing could not be set down while a hand hung where the button would be.");
+                wearer.Animator.SetFloat(push, 0f);
+
+                // Back in VR: the hand again, the wrist's turn with the dial on top of it, the button, and "Set down" as another way to press.
+                wearer.Animator.SetInteger("VRMode", 1);
+                wearer.Animator.SetInteger(aim, zone.slot);
+                Run(0.6f);
+                if (!Mathf.Approximately(OnHand(wearer), 1f) || !Mathf.Approximately(OnHand(viewer), 1f))
+                    problems.Add("Back in VR the ray is not on the hand again (the wearer's " + OnHand(wearer) + ", a viewer's " + OnHand(viewer) + ").");
+                var onTop = Facing(wearer);
+                wearer.Animator.SetFloat(dial, 0f);
+                Run(0.2f);
+                var wristAlone = Facing(wearer);
+                if (Mathf.Abs(Mathf.DeltaAngle(wristAlone, Stage.TurnFor(Mathf.Sin(70f * Mathf.Deg2Rad), Mathf.Cos(70f * Mathf.Deg2Rad)))) > 2f)
+                    problems.Add("In VR, with the dial at rest, the thing is not turned as the wrist turns it (" + wristAlone.ToString("0") + " degrees).");
+                if (Mathf.Abs(Mathf.DeltaAngle(onTop, wristAlone + 90f)) > 2f)
+                    problems.Add("In VR the dial should turn the thing on top of the wrist; a quarter of it gives " + Mathf.DeltaAngle(wristAlone, onTop).ToString("0") + " degrees.");
+                if (!Shown(wearer, "Button")) problems.Add("The button does not come back when the wearer is in VR again.");
+                var third = new Vector3(1f, 0f, 14f);
+                wearer.Cursor = third;
+                wearer.Animator.SetBool(set, true);
+                Run(0.2f);
+                wearer.Animator.SetBool(set, false);
+                Run(ShownWithinSeconds + 1f);
+                if (!wearer.Animator.GetBool(On(zone.name)) || (wearer.Pose(zone.slot).position - third).magnitude > 0.05f)
+                    problems.Add("In VR, \"Set down\" in the menu did not set the thing down.");
+
+                text.AppendLine("At a desk (VRMode 0), on the same kit: the ray from the eyes for the wearer and a viewer; no button, and no hand read for a turn or a press; " +
+                                "facing the wearer, turned by the dial; set down from the menu on each of the " + parts +
+                                ". In VR the dial turns on top of the wrist and \"Set down\" presses too");
             }
         }
 

@@ -79,16 +79,6 @@ namespace Wirenook.AdventureTools.Editor
         /// <summary>What the kit's folder in the menu is called.</summary>
         public string MenuLabel = GameMaster.Role;
 
-        /// <summary>
-        /// Built for someone at a desk and not in a headset: things are
-        /// aimed with the head, set down from the menu and turned by a
-        /// dial there (<see cref="StageOptions.Desktop"/>,
-        /// <see cref="PointerOptions.FromHead"/>). Such a kit is a prefab
-        /// of its own for an avatar of its own; the kit for a headset
-        /// carries none of this.
-        /// </summary>
-        public bool Desktop;
-
         /// <summary>The feature's id (WirenookFeature.id): a kit for one module has its own.</summary>
         public string FeatureId = GameMasterBuild.FeatureId;
 

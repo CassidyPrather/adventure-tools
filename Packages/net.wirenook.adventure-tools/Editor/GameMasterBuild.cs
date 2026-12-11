@@ -43,9 +43,21 @@ namespace Wirenook.AdventureTools.Editor
         public const string KitPrefab = Prefabs + "/Wirenook Game Master.prefab";
         public const string KitController = Generated + "/game-master-fx.controller";
 
-        /// <summary>The same kit for someone at a desk: see <see cref="GameMasterOptions.Desktop"/>.</summary>
-        public const string DeskPrefab = Prefabs + "/Wirenook Game Master (Desktop).prefab";
-        public const string DeskController = Generated + "/game-master-desktop-fx.controller";
+        /// <summary>
+        /// What the kit for a desk was made of, until 2026-12-11: a prefab
+        /// of its own, for an avatar of its own. The one kit serves a desk
+        /// and a headset now (<see cref="Stage"/>, <see cref="Pointer"/>),
+        /// and a rebuild takes these away.
+        /// </summary>
+        private static readonly string[] DeskKit =
+        {
+            Prefabs + "/Wirenook Game Master (Desktop).prefab",
+            Generated + "/game-master-desktop-fx.controller",
+            Generated + "/game-master-desktop-stage.asset",
+            Generated + "/game-master-desktop-effects.asset",
+            Generated + "/game-master-desktop-overlay.asset",
+        };
+
         public const string RoleplayNoticePrefab = Prefabs + "/Wirenook Notice (Roleplay).prefab";
 
         /// <summary>
@@ -205,11 +217,8 @@ namespace Wirenook.AdventureTools.Editor
             {
                 Carried = { (RoleplayNoticePrefab, true) },
             });
-            Build(DeskPrefab, DeskController, Generated + "/game-master-desktop", new GameMasterOptions
-            {
-                Desktop = true,
-                Carried = { (RoleplayNoticePrefab, true) },
-            });
+            foreach (var gone in DeskKit)
+                if (AssetDatabase.LoadMainAssetAtPath(gone) != null) AssetDatabase.DeleteAsset(gone);
             AssetDatabase.SaveAssets();
             Debug.Log("[adventure-tools] Rebuilt the game master's kit.");
         }
@@ -323,11 +332,11 @@ namespace Wirenook.AdventureTools.Editor
                 WirenookSounds.Source(root);
                 kit.Pointer = Pointer.Configure(root, options.Pointer ?? new PointerOptions
                 {
-                    Prefix = options.Prefix + "/Finger", FromHead = options.Desktop, EyeHeight = options.EyeHeight,
+                    Prefix = options.Prefix + "/Finger", EyeHeight = options.EyeHeight,
                 });
                 kit.Stage = Stage.Configure(root, kit.Pointer, options.Stage ?? new StageOptions
                 {
-                    Prefix = options.Prefix + "/Stage", Desktop = options.Desktop,
+                    Prefix = options.Prefix + "/Stage",
                 }, plan.Things.ToArray());
                 kit.Solid = new ShapeMesh(WirenookPalette.Uv);
                 // The PC-only shapes are coloured by their shaders.

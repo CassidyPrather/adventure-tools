@@ -129,10 +129,11 @@ namespace Wirenook.AdventureTools.Editor
                 var own = FeaturePrefab.Child(folder, "Menu " + Name(zone));
                 FeaturePrefab.MenuFolder(own, Name(zone), "zone-" + zone);
                 kit.Stage.MenuAim(FeaturePrefab.Child(own, "Menu Aim"), thing, "Aim");
-                kit.Stage.MenuSet(FeaturePrefab.Child(own, "Menu Set"));
                 kit.Stage.MenuShown(FeaturePrefab.Child(own, "Menu Shown"), thing, "Shown");
                 FeaturePrefab.MenuToggle(FeaturePrefab.Child(own, "Menu Backstage"), "Backstage only", "backstage-only", BackstageOnly(kit.Prefix, zone));
                 kit.Stage.MenuValue(FeaturePrefab.Child(own, "Menu Size"), thing, "Size", "size");
+                // A zone is round and turns on its own: nothing to turn it by.
+                kit.Stage.MenuSet(FeaturePrefab.Child(own, "Menu Set"), dial: false);
             }
         }
     }
