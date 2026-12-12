@@ -57,11 +57,26 @@ your finger bones and seats every tool so that it points where the fingers
 point. Adjust the `Grip` object under each tool's `Mount` by hand from
 there if you like.
 
+Under the grip each tool's model sits on a `Hold`, which is how it lies in
+the hand, apart from where the hand is. The megaphone's is a quarter turn
+about the fingers' line, so that its handle goes down through the fist and
+the horn stands on top; without it the handle lay along the palm and the
+megaphone was on its side. The laser pointer's tips it toward the palm.
+
 ### Laser pointer
 
 Uses the SDK's `VRCRaycast` (version 1.1), which runs on every viewer's
 own client, so the beam length needs no synced parameters. It reaches 30 m
 and hits world geometry and other players.
+
+**Its angle.** The beam does not leave along the fingers. A hand on a
+controller holds it tipped, and VRChat's own menu laser leaves the
+controller along its barrel, well below where the knuckles point; a pointer
+laid along the fingers aimed high of where the hand felt it was pointing.
+So the pointer is tipped 35 degrees toward the palm. That number is an
+estimate and differs between controllers: the `(Ping)` build has an "Angle"
+dial for it, from 0 (along the fingers) to 70 degrees, saved and synced (8
+bits), so that everyone sees the beam where its owner does.
 
 **Ping.** In the `(Ping)` build, closing the right hand into a fist while
 the pointer is out (a trigger pull, on most controllers) stands a marker on
@@ -1147,6 +1162,10 @@ Not checked, because only a client can. For each, what to do to find out:
 - Whether the client caps a mesh's bounds on avatars has not been checked.
   If it does, the beacon's arrow only shows while the avatar is near the
   edge of view.
+- The laser's 35 degrees was not measured against VRChat's menu laser,
+  which needs a headset: turn the dial until the two agree and tell us the
+  number. The megaphone's quarter turn was checked in the editor on a hand
+  held as a controller holds it, not in a client.
 - The tools do not pose your fingers around them.
 
 ## Rebuilding the generated assets

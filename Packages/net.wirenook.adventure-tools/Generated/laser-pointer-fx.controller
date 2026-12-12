@@ -148,7 +148,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer
   m_FloatCurves: []
   m_PPtrCurves: []
   m_SampleRate: 60
@@ -159,7 +159,7 @@ AnimationClip:
   m_ClipBindingConstant:
     genericBindings:
     - serializedVersion: 2
-      path: 329920584
+      path: 3037057343
       attribute: 3
       script: {fileID: 0}
       typeID: 4
@@ -224,7 +224,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalScale.x
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -263,7 +263,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalScale.y
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -302,7 +302,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalScale.z
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -350,7 +350,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer
   m_FloatCurves: []
   m_PPtrCurves: []
   m_SampleRate: 60
@@ -361,7 +361,7 @@ AnimationClip:
   m_ClipBindingConstant:
     genericBindings:
     - serializedVersion: 2
-      path: 329920584
+      path: 3037057343
       attribute: 3
       script: {fileID: 0}
       typeID: 4
@@ -417,7 +417,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalScale.x
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -447,7 +447,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalScale.y
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -477,7 +477,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalScale.z
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -677,7 +677,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer
   m_FloatCurves: []
   m_PPtrCurves: []
   m_SampleRate: 60
@@ -688,7 +688,7 @@ AnimationClip:
   m_ClipBindingConstant:
     genericBindings:
     - serializedVersion: 2
-      path: 329920584
+      path: 3037057343
       attribute: 3
       script: {fileID: 0}
       typeID: 4
@@ -753,7 +753,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalScale.x
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -792,7 +792,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalScale.y
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -831,7 +831,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalScale.z
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -910,7 +910,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer/LaserPointer.Dot
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer/LaserPointer.Dot
   m_FloatCurves: []
   m_PPtrCurves: []
   m_SampleRate: 60
@@ -921,7 +921,7 @@ AnimationClip:
   m_ClipBindingConstant:
     genericBindings:
     - serializedVersion: 2
-      path: 3282603923
+      path: 1749359997
       attribute: 3
       script: {fileID: 0}
       typeID: 4
@@ -977,7 +977,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalScale.x
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer/LaserPointer.Dot
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer/LaserPointer.Dot
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -1007,7 +1007,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalScale.y
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer/LaserPointer.Dot
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer/LaserPointer.Dot
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -1037,7 +1037,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalScale.z
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer/LaserPointer.Dot
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer/LaserPointer.Dot
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -1107,7 +1107,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer
   m_FloatCurves: []
   m_PPtrCurves: []
   m_SampleRate: 60
@@ -1118,7 +1118,7 @@ AnimationClip:
   m_ClipBindingConstant:
     genericBindings:
     - serializedVersion: 2
-      path: 329920584
+      path: 3037057343
       attribute: 3
       script: {fileID: 0}
       typeID: 4
@@ -1174,7 +1174,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalScale.x
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -1204,7 +1204,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalScale.y
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -1234,7 +1234,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalScale.z
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -1282,7 +1282,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer/LaserPointer.Beam
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer/LaserPointer.Beam
   m_FloatCurves: []
   m_PPtrCurves: []
   m_SampleRate: 60
@@ -1293,7 +1293,7 @@ AnimationClip:
   m_ClipBindingConstant:
     genericBindings:
     - serializedVersion: 2
-      path: 2542642183
+      path: 3499394794
       attribute: 3
       script: {fileID: 0}
       typeID: 4
@@ -1349,7 +1349,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalScale.z
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer/LaserPointer.Beam
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer/LaserPointer.Beam
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -1549,7 +1549,7 @@ AnimationClip:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer/LaserPointer.Dot
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer/LaserPointer.Dot
   m_FloatCurves: []
   m_PPtrCurves: []
   m_SampleRate: 60
@@ -1560,7 +1560,7 @@ AnimationClip:
   m_ClipBindingConstant:
     genericBindings:
     - serializedVersion: 2
-      path: 3282603923
+      path: 1749359997
       attribute: 3
       script: {fileID: 0}
       typeID: 4
@@ -1616,7 +1616,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalScale.x
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer/LaserPointer.Dot
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer/LaserPointer.Dot
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -1646,7 +1646,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalScale.y
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer/LaserPointer.Dot
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer/LaserPointer.Dot
     classID: 4
     script: {fileID: 0}
     flags: 16
@@ -1676,7 +1676,7 @@ AnimationClip:
       m_PostInfinity: 2
       m_RotationOrder: 4
     attribute: m_LocalScale.z
-    path: Mount/Grip/laser-pointer/LaserPointerRig/LaserPointer/LaserPointer.Dot
+    path: Mount/Grip/Hold/laser-pointer/LaserPointerRig/LaserPointer/LaserPointer.Dot
     classID: 4
     script: {fileID: 0}
     flags: 16

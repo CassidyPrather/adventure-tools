@@ -92,6 +92,32 @@ namespace Wirenook.AdventureTools.Editor
 
         private const string Mount = "Mount";
         private const string Grip = "Grip";
+        private const string Hold = "Hold";
+
+        /// <summary>
+        /// Degrees about the barrel that turn a tool from a grip's own way
+        /// up (the back of the hand) to a handle's: up is the thumb's side
+        /// of a right hand. The megaphone's pistol grip then runs through
+        /// the fist, from the thumb down to the little finger, where it ran
+        /// out through the back of the hand: upright with the palm turned
+        /// down, as in every picture taken of it, and on its side in a hand
+        /// held as a hand is held.
+        /// </summary>
+        private const float HandleTurn = 90f;
+
+        /// <summary>
+        /// How far the laser pointer is tipped from the line of the fingers
+        /// towards the palm, in degrees: what the dial rests at, and the
+        /// most it can be turned to. VRChat draws its own menu pointer from
+        /// the controller, along a line that is not the line of the avatar's
+        /// fingers, and a wearer aims by that one. How far apart the two are
+        /// depends on the controller, so the wearer sets it
+        /// (<see cref="LaserPitchParameter"/>); the resting value is an
+        /// estimate, not a measurement.
+        /// </summary>
+        private const float LaserPitchRest = 35f;
+        private const float LaserPitchMost = 70f;
+        private const string LaserPitchParameter = "WN/LaserPitch";
 
         /// <summary>How far the laser reaches, in metres.</summary>
         private const float LaserRange = 30f;
@@ -142,8 +168,13 @@ namespace Wirenook.AdventureTools.Editor
         /// </summary>
         /// <param name="parameter">The bool that is on while the tool is out; the hand closes on it for as long.</param>
         /// <param name="curl">How far the fingers close round it, and <paramref name="indexCurl"/> the index finger; see <see cref="WirenookHandGrip"/>.</param>
+        /// <param name="turned">
+        /// How the tool is turned in the grip, for one that does not lie along the hand the way a
+        /// grip does (forward along the fingers, up out of the back of the hand). The model is then
+        /// on a "Hold" under the grip, which carries the turn.
+        /// </param>
         private static GameObject HeldModel(GameObject root, string modelFile, HumanBodyBones hand, string parameter,
-            float curl, float indexCurl)
+            float curl, float indexCurl, Quaternion? turned = null)
         {
             var mount = FeaturePrefab.Child(root, Mount);
             FeaturePrefab.AttachToBone(mount, hand);
@@ -153,7 +184,19 @@ namespace Wirenook.AdventureTools.Editor
             fit.held = new List<WirenookHeldWhen> { WirenookHeldWhen.On(parameter) };
             fit.curl = curl;
             fit.indexCurl = indexCurl;
-            return FeaturePrefab.Model(grip, Models + "/" + modelFile);
+            if (!turned.HasValue) return FeaturePrefab.Model(grip, Models + "/" + modelFile);
+
+            var hold = FeaturePrefab.Child(grip, Hold);
+            hold.transform.localPosition = Vector3.zero;
+            hold.transform.localRotation = turned.Value;
+            // A model an earlier build left straight under the grip moves, with everything on it.
+            var exported = AssetDatabase.LoadAssetAtPath<GameObject>(Models + "/" + modelFile);
+            foreach (var child in grip.transform.Cast<Transform>().ToList())
+            {
+                if (PrefabUtility.GetCorrespondingObjectFromSource(child.gameObject) == exported) child.SetParent(hold.transform, false);
+            }
+
+            return FeaturePrefab.Model(hold, Models + "/" + modelFile);
         }
 
         /// <summary>
@@ -393,7 +436,9 @@ namespace Wirenook.AdventureTools.Editor
             const string parameter = "WN/Megaphone";
             FeaturePrefab.Edit(MegaphonePrefab, root =>
             {
-                var model = HeldModel(root, "megaphone.fbx", HumanBodyBones.RightHand, parameter, 0.65f, 0.65f);
+                // It has a handle, and a handle goes through the fist.
+                var model = HeldModel(root, "megaphone.fbx", HumanBodyBones.RightHand, parameter, 0.65f, 0.65f,
+                    Quaternion.Euler(0f, 0f, HandleTurn));
                 var body = FeaturePrefab.PathTo(root, FeaturePrefab.Bone(model, "Megaphone"));
                 var waves = FeaturePrefab.PathTo(root, FeaturePrefab.Bone(model, "Megaphone.Waves"));
                 WirenookSounds.Source(root);
@@ -445,8 +490,11 @@ namespace Wirenook.AdventureTools.Editor
             const string ray = "WN/LaserRay";
             FeaturePrefab.Edit(ping ? LaserPingPrefab : LaserPrefab, root =>
             {
-                // A slim barrel, with the index finger lying along it to aim.
-                var model = HeldModel(root, "laser-pointer.fbx", HumanBodyBones.RightHand, parameter, 0.8f, 0.3f);
+                // A slim barrel in the fist, tipped towards the palm to point where the wearer's
+                // controller does.
+                var model = HeldModel(root, "laser-pointer.fbx", HumanBodyBones.RightHand, parameter, 0.8f, 0.3f,
+                    Quaternion.Euler(LaserPitchRest, 0f, 0f));
+                var hold = FeaturePrefab.PathTo(root, model.transform.parent);
                 var body = FeaturePrefab.PathTo(root, FeaturePrefab.Bone(model, "LaserPointer"));
                 var beam = FeaturePrefab.Bone(model, "LaserPointer.Beam");
                 var dot = FeaturePrefab.Bone(model, "LaserPointer.Dot");
@@ -495,6 +543,14 @@ namespace Wirenook.AdventureTools.Editor
                 shown.To(hidden).IfFalse(ray + "_Hit");
                 if (ping)
                 {
+                    // The dial tips the whole pointer, so the beam still leaves the barrel straight.
+                    fx.Float(LaserPitchParameter, LaserPitchRest / LaserPitchMost);
+                    var pitch = fx.Clip("laser pitch", clip => clip
+                        .Curve(hold, typeof(Transform), "localEulerAnglesRaw.x", AnimationCurve.Linear(0f, 0f, 1f, LaserPitchMost))
+                        .Constant(hold, typeof(Transform), "localEulerAnglesRaw.y", 0f, 1f)
+                        .Constant(hold, typeof(Transform), "localEulerAnglesRaw.z", 0f, 1f));
+                    fx.Layer("Laser Pitch").State("Pitch", pitch).MotionTime(LaserPitchParameter);
+
                     Ping(root, fx, dot, parameter, ray + "_Hit");
                     // The fist that pings is a button while the pointer is out, not an expression.
                     var claim = FeaturePrefab.Ensure<WirenookHandClaim>(root);
@@ -509,7 +565,11 @@ namespace Wirenook.AdventureTools.Editor
                     // Each viewer's client casts the ray itself; nothing to sync.
                     Unsynced(ray + "_Ratio"), Unsynced(ray + "_Hit"), Unsynced(ray + "_Distance"),
                 };
-                if (ping) parameters.Add(FeaturePrefab.SyncedBool(PingParameter));
+                if (ping)
+                {
+                    parameters.Add(FeaturePrefab.SyncedBool(PingParameter));
+                    parameters.Add(FeaturePrefab.SyncedFloat(LaserPitchParameter, LaserPitchRest / LaserPitchMost, saved: true));
+                }
 
                 FeaturePrefab.Merge(root, fx.Controller);
                 FeaturePrefab.Parameters(root, parameters.ToArray());
@@ -520,6 +580,8 @@ namespace Wirenook.AdventureTools.Editor
                     FeaturePrefab.MenuToggle(FeaturePrefab.Child(root, "Menu Hold"), "Laser Pointer", "laser-pointer", parameter);
                     // For hands whose controller never makes a fist on its own.
                     FeaturePrefab.MenuButton(FeaturePrefab.Child(root, "Menu Ping"), "Ping", "ping", PingParameter);
+                    // For lining the beam up with the pointer VRChat draws from the wearer's controller.
+                    FeaturePrefab.MenuRadial(FeaturePrefab.Child(root, "Menu Angle"), "Angle", "laser-angle", LaserPitchParameter, saved: true);
                 }
                 else
                 {
