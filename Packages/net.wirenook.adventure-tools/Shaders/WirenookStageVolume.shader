@@ -17,7 +17,7 @@
 // cancel another's uses a bit of its own (_Bit).
 //
 // _Spare names a stencil value that marks pixels to leave alone: wirenook
-// avatars mark themselves with 128, which is how a pause dims the room and
+// avatars mark themselves with 133, which is how a pause dims the room and
 // not the game master standing in it.
 Shader "Wirenook/Stage Volume"
 {
@@ -30,7 +30,7 @@ Shader "Wirenook/Stage Volume"
         _Dim ("Lay darkness over it instead of the colour", Range(0, 1)) = 0
         _Rim ("How much the shape's own surface shows, edge on", Range(0, 1)) = 0
         _Bit ("Stencil bit it counts in (a power of two)", Float) = 16
-        _Spare ("Stencil value that marks pixels to leave alone", Float) = 128
+        _Spare ("Stencil value that marks pixels to leave alone", Float) = 133
         [Enum(UnityEngine.Rendering.CompareFunction)] _SpareWhen ("Leave them alone when (Never: do not)", Float) = 1
     }
 

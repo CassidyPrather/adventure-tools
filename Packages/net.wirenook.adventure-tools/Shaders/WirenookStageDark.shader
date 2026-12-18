@@ -16,7 +16,7 @@
 // the animator sets with the bone's size.
 //
 // _Spare names a stencil value that marks pixels to leave alone: wirenook
-// avatars mark themselves with 128, so the tragedian is never put out with
+// avatars mark themselves with 133, so the tragedian is never put out with
 // the room.
 //
 // Its renderer has the highest sorting order there is, so it is drawn after
@@ -31,7 +31,7 @@ Shader "Wirenook/Stage Dark"
         _Dark ("How far it has come on", Range(0, 1)) = 0
         _Depth ("How much of the light is taken", Range(0, 1)) = 0.93
         _Radius ("Radius of the ball (m)", Float) = 12
-        _Spare ("Stencil value that marks pixels to leave alone", Float) = 128
+        _Spare ("Stencil value that marks pixels to leave alone", Float) = 133
     }
 
     SubShader
