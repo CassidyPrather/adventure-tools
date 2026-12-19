@@ -185,6 +185,17 @@ namespace Wirenook.AdventureTools.Editor
                 .And(Audience.Others).And(ViewerBackstage.Not())
                 .Or(Audience.WhenAbove(WirenookSignals.Hidden));
 
+        /// <summary>
+        /// The wearer's nameplate is taken away on this client, and their
+        /// voice with it: where the invisible switch hides them or they have
+        /// vanished by a trick. Not where they vanished for being away:
+        /// somebody who is merely away keeps a name.
+        /// </summary>
+        public static Audience NamelessHere =>
+            Audience.WhenTrue(WirenookSignals.Unseen)
+                .Or(Audience.WhenAbove(WirenookSignals.Vanished).And(Audience.WhenFalse(WirenookSignals.Afk)).And(Audience.WhenFalse(WirenookSignals.Away)))
+                .And(Audience.Others).And(ViewerBackstage.Not());
+
         /// <summary>The wearer is drawn on this client, in one way or another.</summary>
         public static Audience DrawnHere => NotDrawnHere.Not();
 
@@ -303,25 +314,7 @@ namespace Wirenook.AdventureTools.Editor
             // The spectre is the invisible switch's to draw now; this prefab once animated the property itself.
             Remove(root, "Avatar Materials");
 
-            // The mover of the head: a constraint here whose target the build
-            // points at the humanoid head bone, towards a place far overhead.
-            var far = FeaturePrefab.Child(root, "Out Of Earshot");
-            far.transform.localPosition = new Vector3(0f, OutOfEarshot, 0f);
-            var voice = FeaturePrefab.Child(root, "Voice");
-            FeaturePrefab.Ensure<WirenookBoneTarget>(voice).bone = HumanBodyBones.Head;
-            var mover = FeaturePrefab.Ensure<VRCPositionConstraint>(voice);
-            mover.ClearSources();
-            mover.AddSource(new VRCConstraintSource { SourceTransform = far.transform, Weight = 1f });
-            mover.PositionOffset = Vector3.zero;
-            mover.PositionAtRest = Vector3.zero;
-            mover.GlobalWeight = 1f;
-            // Unlocked constraints re-measure their offset instead of moving the object.
-            mover.Locked = true;
-            mover.FreezeToWorld = false;
-            mover.RebakeOffsetsWhenUnfrozen = false;
-            // At rest the head is where it is: a client that plays no animations hears the wearer.
-            mover.IsActive = false;
-            _voice = FeaturePrefab.PathTo(root, voice.transform);
+            _voice = HeadMover(root, "Voice", withWhatItCarries: false);
 
             // The beacons and the watches, at the world's origin.
             var world = FeaturePrefab.Child(FeaturePrefab.Child(root, "Beacons"), "World");
@@ -341,6 +334,36 @@ namespace Wirenook.AdventureTools.Editor
             // each, crossed. Drawn like the selector's reticle, with what it
             // is drawn with, and so left out wherever that is.
             Signs(root, options.Selector.Paint, signMeshPath);
+        }
+
+        /// <summary>
+        /// The mover of the head: a constraint on an object of the feature's
+        /// own, whose target the build points at the humanoid head bone,
+        /// towards a place far overhead. VRChat puts the wearer's voice and
+        /// their nameplate at that bone.
+        /// </summary>
+        /// <returns>The path of the constraint, which rests inactive; its <c>IsActive</c> works it.</returns>
+        internal static string HeadMover(GameObject root, string name, bool withWhatItCarries)
+        {
+            var far = FeaturePrefab.Child(root, "Out Of Earshot");
+            far.transform.localPosition = new Vector3(0f, OutOfEarshot, 0f);
+            var holder = FeaturePrefab.Child(root, name);
+            var target = FeaturePrefab.Ensure<WirenookBoneTarget>(holder);
+            target.bone = HumanBodyBones.Head;
+            target.withWhatItCarries = withWhatItCarries;
+            var mover = FeaturePrefab.Ensure<VRCPositionConstraint>(holder);
+            mover.ClearSources();
+            mover.AddSource(new VRCConstraintSource { SourceTransform = far.transform, Weight = 1f });
+            mover.PositionOffset = Vector3.zero;
+            mover.PositionAtRest = Vector3.zero;
+            mover.GlobalWeight = 1f;
+            // Unlocked constraints re-measure their offset instead of moving the object.
+            mover.Locked = true;
+            mover.FreezeToWorld = false;
+            mover.RebakeOffsetsWhenUnfrozen = false;
+            // At rest the head is where it is: a client that plays no animations hears the wearer.
+            mover.IsActive = false;
+            return FeaturePrefab.PathTo(root, holder.transform);
         }
 
         /// <summary>The settings the avatar loads with.</summary>

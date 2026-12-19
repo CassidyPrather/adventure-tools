@@ -779,6 +779,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   bone: 10
+  withWhatItCarries: 0
 --- !u!114 &181211959731244992
 MonoBehaviour:
   m_ObjectHideFlags: 0

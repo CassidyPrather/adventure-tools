@@ -194,8 +194,8 @@ way on every platform.
 
 `Wirenook Unseen` puts one entry in the menu, "Invisible". While it is on,
 nobody else's client draws your figure: your body, what you wear and what
-you hold. It is one synced bit and one animator layer, with no component
-of any kind, so it costs an avatar nothing in rank, and it works the same
+you hold, nor shows your nameplate. It is one synced bit, one animator
+layer and one constraint, so it costs an avatar nothing in rank, and it works the same
 on PC, Android and iOS.
 
 - **What you have set down in the world stays.** A campfire, a seat, a
@@ -229,9 +229,16 @@ on PC, Android and iOS.
 - **On an avatar that is backstage itself** (one with
   [presence](#presence): a tragedian's or the audience's), the
   tragedians still see you, as a spectre. They are never hidden from.
-- **It does not touch your voice or your nameplate.** People hear you and
-  see your name over nothing. [Presence](#presence) is the one that
-  decides who hears.
+- **Your nameplate goes with you, and so does your voice.** Nobody who is
+  not shown you sees your name or hears you. VRChat hangs both on the head
+  bone, and the layer moves that bone out of reach on their clients, the
+  way [presence](#presence) does for someone who is not to be heard; what
+  is said there about leaning on it (VRChat may change it, and may not like
+  it) holds here. It comes back when you do. Someone looking the other way
+  as you come back goes on not hearing you until your place is in their
+  view. While you are away (AFK) it is left alone. To have the name and
+  the voice stay, set `PresenceBuild.HidesNameplate` to false and rebuild.
+  Not yet tried in a client.
 - **It never switches a renderer off.** VRChat runs the animator of
   somebody else's avatar only while one of its renderers is in view, and
   a renderer that is switched off never is: an avatar that switched all of

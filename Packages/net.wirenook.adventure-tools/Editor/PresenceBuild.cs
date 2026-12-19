@@ -2,6 +2,7 @@ using System.Linq;
 using nadena.dev.modular_avatar.core;
 using UnityEditor;
 using UnityEngine;
+using VRC.SDK3.Dynamics.Constraint.Components;
 using Wirenook.AdventureTools.Core;
 using Wirenook.Assets;
 using Wirenook.Assets.Editor;
@@ -56,6 +57,17 @@ namespace Wirenook.AdventureTools.Editor
 
         /// <summary>The layer that stops the avatar being drawn; checks look for it.</summary>
         public const string UnseenLayer = "Unseen";
+
+        /// <summary>
+        /// Whether somebody who is invisible or has vanished is without a
+        /// nameplate too, and so without a voice, which VRChat puts at the
+        /// same bone. Set it to false and rebuild to leave both alone:
+        /// VRChat's rules on nameplates may ask for that one day.
+        /// </summary>
+        public const bool HidesNameplate = true;
+
+        /// <summary>The layer that takes the nameplate away.</summary>
+        public const string NameplateLayer = "Unseen Nameplate";
 
         public const string NotDrawnState = "Not drawn";
         public const string DrawnState = "Drawn";
@@ -194,6 +206,15 @@ namespace Wirenook.AdventureTools.Editor
         /// that an avatar which loads hidden from someone is never shown to
         /// them on the way: what says it is hidden there is itself worked
         /// out by an animator, a frame or two after loading.
+        ///
+        /// A second layer takes the nameplate away from those who are not
+        /// drawn the figure (<see cref="Presence.NamelessHere"/>), by moving
+        /// the head bone far overhead. Unlike presence it does that on any
+        /// rig: the head goes with the bone, and its hair and ears, but it
+        /// only ever goes where nothing of the figure is drawn. On the way
+        /// back the constraint first sets the bone down where it rests, so
+        /// that no head is left behind if nothing else writes the place of
+        /// that bone. An avatar with presence leaves the mover to that.
         /// </summary>
         private static void Unseen()
         {
@@ -236,6 +257,32 @@ namespace Wirenook.AdventureTools.Editor
                 foreach (var to in states)
                     if (from.state != to.state)
                         from.state.To(to.state).For(to.audience);
+
+                if (HidesNameplate)
+                {
+                    var head = Presence.HeadMover(root, "Nameplate", withWhatItCarries: true);
+                    fx.Bool(WirenookSignals.Afk).Bool(WirenookSignals.Away);
+                    fx.Declare(Presence.NamelessHere);
+                    AnimationClip Plate(string name, bool active, float weight, float seconds = 1f / 60f) => fx.Clip("nameplate " + name, clip => clip
+                        .Constant(head, typeof(VRCPositionConstraint), "IsActive", active ? 1f : 0f, seconds)
+                        .Constant(head, typeof(VRCPositionConstraint), "GlobalWeight", weight, seconds));
+                    var plate = fx.Layer(NameplateLayer);
+                    var worn = plate.State("Worn", Plate("worn", false, 1f));
+                    var taken = plate.State("Taken away", Plate("taken away", true, 1f));
+                    var back = plate.State("Put back", Plate("put back", true, 0f, 0.05f));
+                    worn.To(taken).For(Presence.NamelessHere);
+                    taken.To(back).For(Presence.NamelessHere.Not());
+                    back.To(worn).AfterTime(1f);
+                }
+                else
+                {
+                    foreach (var name in new[] { "Out Of Earshot", "Nameplate" })
+                    {
+                        var stale = root.transform.Find(name);
+                        if (stale != null) Object.DestroyImmediate(stale.gameObject);
+                    }
+                }
+
                 fx.Save();
 
                 FeaturePrefab.Merge(root, fx.Controller);
