@@ -401,6 +401,7 @@ namespace Wirenook.AdventureTools.Editor
                 foreach (var tool in tools) tool.Menu(kit);
                 Carry(root, options.Carried);
                 kit.Stage.MenuClear(kit.Child("Menu Clear"));
+                kit.Stage.MenuLight(kit.Child("Menu Light"));
                 Order(root);
 
                 FeaturePrefab.Parameters(root, kit.Parameters.ToArray());
@@ -445,11 +446,13 @@ namespace Wirenook.AdventureTools.Editor
             }
         }
 
-        /// <summary>The menu lists entries in the order their objects sit in: the tools' folders as they were made, then what is carried, then "Clear all".</summary>
+        /// <summary>The menu lists entries in the order their objects sit in: the tools' folders as they were made, then what is carried, then "Light" and "Clear all".</summary>
         private static void Order(GameObject root)
         {
             foreach (var entry in root.transform.Cast<Transform>().Where(child => PrefabUtility.IsAnyPrefabInstanceRoot(child.gameObject)).ToList())
                 entry.SetAsLastSibling();
+            var light = root.transform.Find("Menu Light");
+            if (light != null) light.SetAsLastSibling();
             var clear = root.transform.Find("Menu Clear");
             if (clear != null) clear.SetAsLastSibling();
         }

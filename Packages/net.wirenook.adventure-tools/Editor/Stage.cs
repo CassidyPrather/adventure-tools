@@ -371,5 +371,8 @@ namespace Wirenook.AdventureTools.Editor
 
         /// <summary>The menu button that takes everything away.</summary>
         public void MenuClear(GameObject holder, string label = "Clear all", string icon = "clear-all") => Placer.MenuClear(holder, label, icon);
+
+        /// <summary>The dial for how bright everything set down is, where the world has no light volumes (<see cref="Placer.Light"/>).</summary>
+        public void MenuLight(GameObject holder, string label = "Light") => Placer.MenuLight(holder, label);
     }
 }

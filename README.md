@@ -641,6 +641,9 @@ your client measures the spot and the heading, the bus reads them out
 ahead of their turn, and only then is the thing switched on, so nobody
 is ever shown a thing where it used to stand. "Shown" switches it off
 and on again without moving it, and "Clear all" takes everything away.
+"Light", beside it, is how bright everything set down is drawn where the
+world has no VRC Light Volumes: eight steps, the same for everyone
+(world-sync's README has why).
 
 **Headings.** Things stand upright and turn about the vertical, the
 same way for everyone and for whoever arrives later: the bus carries a
