@@ -75,7 +75,7 @@ namespace Wirenook.AdventureTools.Editor
         public const string ApparitionState = "Drawn as an apparition";
         public const string VanishedState = "Drawn as mist";
 
-        /// <summary>Seconds an avatar stays undrawn after it loads, on every client.</summary>
+        /// <summary>Seconds an avatar with presence stays undrawn after it loads, on every client.</summary>
         public const float LoadingSeconds = 0.1f;
 
         public const string UnseenLabel = "Invisible";
@@ -205,7 +205,11 @@ namespace Wirenook.AdventureTools.Editor
         /// (<see cref="LoadingSeconds"/>) whatever the parameters say, so
         /// that an avatar which loads hidden from someone is never shown to
         /// them on the way: what says it is hidden there is itself worked
-        /// out by an animator, a frame or two after loading.
+        /// out by an animator, a frame or two after loading. That is for
+        /// avatars with presence. The build has every other avatar start
+        /// drawn (<see cref="WirenookRenderers"/>, StartDrawn): one that
+        /// starts hidden stays so for a viewer whose client stops its
+        /// animator in that moment.
         ///
         /// A second layer takes the nameplate away from those who are not
         /// drawn the figure (<see cref="Presence.NamelessHere"/>), by moving
