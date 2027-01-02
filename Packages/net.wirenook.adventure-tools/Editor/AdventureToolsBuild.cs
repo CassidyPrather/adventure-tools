@@ -105,20 +105,6 @@ namespace Wirenook.AdventureTools.Editor
         /// </summary>
         private const float HandleTurn = 90f;
 
-        /// <summary>
-        /// How far the laser pointer is tipped from the line of the fingers
-        /// towards the palm, in degrees: what the dial rests at, and the
-        /// most it can be turned to. VRChat draws its own menu pointer from
-        /// the controller, along a line that is not the line of the avatar's
-        /// fingers, and a wearer aims by that one. How far apart the two are
-        /// depends on the controller, so the wearer sets it
-        /// (<see cref="LaserPitchParameter"/>); the resting value is an
-        /// estimate, not a measurement.
-        /// </summary>
-        private const float LaserPitchRest = 35f;
-        private const float LaserPitchMost = 70f;
-        private const string LaserPitchParameter = "WN/LaserPitch";
-
         /// <summary>How far the laser reaches, in metres.</summary>
         private const float LaserRange = 30f;
 
@@ -184,7 +170,19 @@ namespace Wirenook.AdventureTools.Editor
             fit.held = new List<WirenookHeldWhen> { WirenookHeldWhen.On(parameter) };
             fit.curl = curl;
             fit.indexCurl = indexCurl;
-            if (!turned.HasValue) return FeaturePrefab.Model(grip, Models + "/" + modelFile);
+            if (!turned.HasValue)
+            {
+                // A tool that was turned once has its model on the hold. It comes back up, with everything on
+                // it, and the hold goes: left there, the tool would be in the hand twice, once turned.
+                var former = grip.transform.Find(Hold);
+                if (former != null)
+                {
+                    foreach (var child in former.Cast<Transform>().ToList()) child.SetParent(grip.transform, false);
+                    Object.DestroyImmediate(former.gameObject);
+                }
+
+                return FeaturePrefab.Model(grip, Models + "/" + modelFile);
+            }
 
             var hold = FeaturePrefab.Child(grip, Hold);
             hold.transform.localPosition = Vector3.zero;
@@ -490,11 +488,10 @@ namespace Wirenook.AdventureTools.Editor
             const string ray = "WN/LaserRay";
             FeaturePrefab.Edit(ping ? LaserPingPrefab : LaserPrefab, root =>
             {
-                // A slim barrel in the fist, tipped towards the palm to point where the wearer's
-                // controller does.
-                var model = HeldModel(root, "laser-pointer.fbx", HumanBodyBones.RightHand, parameter, 0.8f, 0.3f,
-                    Quaternion.Euler(LaserPitchRest, 0f, 0f));
-                var hold = FeaturePrefab.PathTo(root, model.transform.parent);
+                // A slim barrel in the fist, along the line of the fingers and not tipped from it: compared in a
+                // headset, that is the line VRChat draws its own menu pointer along. It was tipped 35 degrees
+                // towards the palm on a guess, with a dial to set it by, and the dial's zero was what lined up.
+                var model = HeldModel(root, "laser-pointer.fbx", HumanBodyBones.RightHand, parameter, 0.8f, 0.3f);
                 var body = FeaturePrefab.PathTo(root, FeaturePrefab.Bone(model, "LaserPointer"));
                 var beam = FeaturePrefab.Bone(model, "LaserPointer.Beam");
                 var dot = FeaturePrefab.Bone(model, "LaserPointer.Dot");
@@ -543,14 +540,6 @@ namespace Wirenook.AdventureTools.Editor
                 shown.To(hidden).IfFalse(ray + "_Hit");
                 if (ping)
                 {
-                    // The dial tips the whole pointer, so the beam still leaves the barrel straight.
-                    fx.Float(LaserPitchParameter, LaserPitchRest / LaserPitchMost);
-                    var pitch = fx.Clip("laser pitch", clip => clip
-                        .Curve(hold, typeof(Transform), "localEulerAnglesRaw.x", AnimationCurve.Linear(0f, 0f, 1f, LaserPitchMost))
-                        .Constant(hold, typeof(Transform), "localEulerAnglesRaw.y", 0f, 1f)
-                        .Constant(hold, typeof(Transform), "localEulerAnglesRaw.z", 0f, 1f));
-                    fx.Layer("Laser Pitch").State("Pitch", pitch).MotionTime(LaserPitchParameter);
-
                     Ping(root, fx, dot, parameter, ray + "_Hit");
                     // The fist that pings is a button while the pointer is out, not an expression.
                     var claim = FeaturePrefab.Ensure<WirenookHandClaim>(root);
@@ -565,11 +554,7 @@ namespace Wirenook.AdventureTools.Editor
                     // Each viewer's client casts the ray itself; nothing to sync.
                     Unsynced(ray + "_Ratio"), Unsynced(ray + "_Hit"), Unsynced(ray + "_Distance"),
                 };
-                if (ping)
-                {
-                    parameters.Add(FeaturePrefab.SyncedBool(PingParameter));
-                    parameters.Add(FeaturePrefab.SyncedFloat(LaserPitchParameter, LaserPitchRest / LaserPitchMost, saved: true));
-                }
+                if (ping) parameters.Add(FeaturePrefab.SyncedBool(PingParameter));
 
                 FeaturePrefab.Merge(root, fx.Controller);
                 FeaturePrefab.Parameters(root, parameters.ToArray());
@@ -580,8 +565,9 @@ namespace Wirenook.AdventureTools.Editor
                     FeaturePrefab.MenuToggle(FeaturePrefab.Child(root, "Menu Hold"), "Laser Pointer", "laser-pointer", parameter);
                     // For hands whose controller never makes a fist on its own.
                     FeaturePrefab.MenuButton(FeaturePrefab.Child(root, "Menu Ping"), "Ping", "ping", PingParameter);
-                    // For lining the beam up with the pointer VRChat draws from the wearer's controller.
-                    FeaturePrefab.MenuRadial(FeaturePrefab.Child(root, "Menu Angle"), "Angle", "laser-angle", LaserPitchParameter, saved: true);
+                    // A prefab from before the angle was settled has a dial for it.
+                    var dial = root.transform.Find("Menu Angle");
+                    if (dial != null) Object.DestroyImmediate(dial.gameObject);
                 }
                 else
                 {
